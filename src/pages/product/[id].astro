@@ -1,0 +1,108 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import VariationPicker from '../../components/VariationPicker';
+import { getCategories, getProduct } from '../../lib/catalog';
+
+const { id } = Astro.params;
+const product = id ? await getProduct(id) : null;
+if (!product) {
+  return new Response(null, { status: 404, statusText: 'Not found' });
+}
+
+const categories = await getCategories();
+const category = categories.find((c) => c.id === product.categoryId);
+---
+
+<BaseLayout title={`${product.name} — Parish Land Hair & Beauty`} description={product.description ?? undefined}>
+  <header class="bg-charcoal-900 text-white sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+      <a href="/" class="flex items-center gap-2 min-w-0">
+        <span
+          class="w-9 h-9 rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center shrink-0"
+          aria-hidden="true">PL</span
+        >
+        <span class="font-semibold truncate">Parish Land Hair &amp; Beauty</span>
+      </a>
+      <a
+        href="/basket"
+        class="ml-auto w-10 h-10 rounded-full bg-charcoal-700 flex items-center justify-center relative"
+        aria-label="Shopping basket"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 4.6a1 1 0 00.9 1.4H19M9 22a1 1 0 100-2 1 1 0 000 2z"
+          ></path>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+    <nav class="text-sm text-neutral-500 mb-4">
+      <a href="/" class="hover:underline">Home</a> /
+      <a href="/shop" class="hover:underline">Shop</a>
+      {
+        category && (
+          <>
+            {' '}/ <a href={`/shop?cat=${category.slug}`} class="hover:underline">{category.name}</a>
+          </>
+        )
+      }{' '}
+      / <span class="text-neutral-800">{product.name}</span>
+    </nav>
+
+    {
+      product.isSample && (
+        <p class="mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2.5">
+          <strong>SAMPLE</strong> product — placeholder photo, description and stock figure.
+        </p>
+      )
+    }
+
+    <div class="grid sm:grid-cols-2 gap-6">
+      <!-- Gallery -->
+      <div class="rounded-2xl overflow-hidden bg-charcoal-800 aspect-square">
+        {
+          product.images[0] ? (
+            <img src={product.images[0]} alt={product.name} class="w-full h-full object-cover" />
+          ) : (
+            <div class="w-full h-full flex items-center justify-center text-neutral-500">
+              No photo yet
+            </div>
+          )
+        }
+      </div>
+      {product.images.length > 1 && (
+        <div class="flex gap-2 sm:col-span-2 -mt-2">
+          {product.images.map((src) => (
+            <img src={src} alt="" class="w-16 h-16 rounded-xl object-cover border border-neutral-200" />
+          ))}
+        </div>
+      )}
+
+      <!-- Details -->
+      <div class="flex flex-col gap-4">
+        <div>
+          <h1 class="text-2xl font-bold leading-tight">{product.name}</h1>
+          {product.brand && <p class="text-neutral-500 mt-1">{product.brand}</p>}
+          {category && <p class="text-sm text-gold-600 font-medium mt-1">{category.name}</p>}
+        </div>
+
+        {product.description && <p class="text-neutral-700 leading-relaxed">{product.description}</p>}
+
+        <VariationPicker client:load product={product} />
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-charcoal-900 text-neutral-300 mt-10">
+    <div class="max-w-6xl mx-auto px-4 py-8 text-center text-sm">
+      <p class="text-white font-semibold">Parish Land Hair &amp; Beauty</p>
+      <p class="mt-1">Barbados • Orders via WhatsApp • Prices in BDS$</p>
+    </div>
+  </footer>
+</BaseLayout>

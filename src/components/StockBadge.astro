@@ -1,0 +1,21 @@
+---
+import { stockStatus, type StockStatus } from '../lib/types';
+
+interface Props {
+  qty: number;
+  status?: StockStatus;
+}
+
+const { qty, status = stockStatus(qty) } = Astro.props;
+
+const styles: Record<StockStatus, { label: string; cls: string }> = {
+  in: { label: 'In Stock', cls: 'bg-emerald-100 text-emerald-800' },
+  low: { label: 'Low Stock', cls: 'bg-amber-100 text-amber-800' },
+  out: { label: 'Sold Out', cls: 'bg-neutral-200 text-neutral-500' },
+};
+const s = styles[status];
+---
+
+<span class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}
+  >{s.label}</span
+>

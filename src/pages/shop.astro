@@ -1,0 +1,158 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { getCategories, getProducts, usingSampleData } from '../lib/catalog';
+import type { ProductSort } from '../lib/types';
+
+const url = new URL(Astro.request.url);
+const q = url.searchParams.get('q')?.trim() ?? '';
+const cat = url.searchParams.get('cat') ?? '';
+const sort = (url.searchParams.get('sort') ?? 'newest') as ProductSort;
+
+const [categories, products] = await Promise.all([
+  getCategories(),
+  getProducts({ q: q || undefined, categorySlug: cat || undefined, sort }),
+]);
+
+const activeCat = categories.find((c) => c.slug === cat);
+
+function pageUrl(params: Record<string, string | undefined>) {
+  const sp = new URLSearchParams();
+  const merged = { q: q || undefined, cat: cat || undefined, sort, ...params };
+  for (const [k, v] of Object.entries(merged)) if (v) sp.set(k, v);
+  const s = sp.toString();
+  return `/shop${s ? `?${s}` : ''}`;
+}
+
+const sortOptions: { value: ProductSort; label: string }[] = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'name-asc', label: 'Name A–Z' },
+  { value: 'name-desc', label: 'Name Z–A' },
+  { value: 'price-asc', label: 'Price: Low to High' },
+  { value: 'price-desc', label: 'Price: High to Low' },
+];
+---
+
+<BaseLayout title="Shop — Parish Land Hair & Beauty">
+  <header class="bg-charcoal-900 text-white sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+      <a href="/" class="flex items-center gap-2 min-w-0">
+        <span
+          class="w-9 h-9 rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center shrink-0"
+          aria-hidden="true">PL</span
+        >
+        <span class="font-semibold truncate">Parish Land Hair &amp; Beauty</span>
+      </a>
+      <a
+        href="/basket"
+        class="ml-auto w-10 h-10 rounded-full bg-charcoal-700 flex items-center justify-center relative"
+        aria-label="Shopping basket"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 4.6a1 1 0 00.9 1.4H19M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"
+          ></path>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+    <nav class="text-sm text-neutral-500 mb-4">
+      <a href="/" class="hover:underline">Home</a> /
+      <span class="text-neutral-800">{activeCat ? activeCat.name : 'Shop'}</span>
+    </nav>
+
+    {
+      usingSampleData() && (
+        <p class="mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2.5">
+          Showing <strong>SAMPLE</strong> products — real inventory will appear once the store
+          database is connected.
+        </p>
+      )
+    }
+
+    <!-- Search + sort -->
+    <form method="get" action="/shop" class="flex gap-2 flex-wrap items-center">
+      <input type="hidden" name="cat" value={cat} />
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder="Search products…"
+        class="flex-1 min-w-40 rounded-full border border-neutral-300 px-4 py-2.5 outline-none focus:border-gold-500"
+      />
+      <select
+        name="sort"
+        onchange="this.form.submit()"
+        class="rounded-full border border-neutral-300 px-3 py-2.5 bg-white"
+        aria-label="Sort products"
+      >
+        {sortOptions.map((o) => <option value={o.value} selected={o.value === sort}>{o.label}</option>)}
+      </select>
+      <button
+        type="submit"
+        class="rounded-full bg-charcoal-900 text-white font-semibold px-5 py-2.5 hover:bg-charcoal-700"
+        >Search</button
+      >
+    </form>
+
+    <!-- Category pills -->
+    <div class="flex gap-2 overflow-x-auto py-4 -mx-4 px-4">
+      <a
+        href={pageUrl({ cat: undefined })}
+        class={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium border ${
+          !cat
+            ? 'bg-charcoal-900 text-white border-charcoal-900'
+            : 'bg-white text-neutral-700 border-neutral-300 hover:border-gold-500'
+        }`}>All</a
+      >
+      {
+        categories.map((c) => (
+          <a
+            href={pageUrl({ cat: c.slug })}
+            class={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium border ${
+              cat === c.slug
+                ? 'bg-charcoal-900 text-white border-charcoal-900'
+                : 'bg-white text-neutral-700 border-neutral-300 hover:border-gold-500'
+            }`}
+          >
+            {c.name}
+          </a>
+        ))
+      }
+    </div>
+
+    <p class="text-sm text-neutral-500 mb-3">
+      {products.length} product{products.length === 1 ? '' : 's'}
+      {q && <> for “{q}”</>}
+    </p>
+
+    {
+      products.length === 0 ? (
+        <div class="bg-white rounded-2xl p-8 text-center text-neutral-500">
+          <p class="font-semibold text-neutral-700">No products found</p>
+          <p class="text-sm mt-1">Try a different search or category.</p>
+          <a href="/shop" class="inline-block mt-4 text-gold-600 font-semibold hover:underline">
+            Clear filters
+          </a>
+        </div>
+      ) : (
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          {products.map((p) => <ProductCard product={p} />)}
+        </div>
+      )
+    }
+  </main>
+
+  <footer class="bg-charcoal-900 text-neutral-300 mt-10">
+    <div class="max-w-6xl mx-auto px-4 py-8 text-center text-sm">
+      <p class="text-white font-semibold">Parish Land Hair &amp; Beauty</p>
+      <p class="mt-1">Barbados • Orders via WhatsApp • Prices in BDS$</p>
+    </div>
+  </footer>
+</BaseLayout>

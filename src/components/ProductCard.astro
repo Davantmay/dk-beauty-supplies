@@ -1,0 +1,75 @@
+---
+import { effectivePriceBds, formatBds, productStockQty, stockStatus } from '../lib/types';
+import type { Product } from '../lib/types';
+import StockBadge from './StockBadge.astro';
+
+interface Props {
+  product: Product;
+}
+
+const { product: p } = Astro.props;
+const qty = productStockQty(p);
+const status = stockStatus(qty);
+const price = effectivePriceBds(p);
+const soldOut = status === 'out';
+---
+
+<article
+  class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+>
+  <a href={`/product/${p.id}`} class="block relative aspect-square bg-charcoal-800">
+    {
+      p.images[0] ? (
+        <img
+          src={p.images[0]}
+          alt={p.name}
+          loading="lazy"
+          class="w-full h-full object-cover"
+        />
+      ) : (
+        <div class="w-full h-full flex items-center justify-center text-neutral-500 text-sm">
+          No photo
+        </div>
+      )
+    }
+    {
+      p.isSample && (
+        <span class="absolute top-2 left-2 rounded-full bg-charcoal-900/80 text-gold-400 border border-gold-500/60 px-2 py-0.5 text-[10px] font-bold tracking-wide">
+          SAMPLE
+        </span>
+      )
+    }
+    {
+      p.salePriceBds != null && !soldOut && (
+        <span class="absolute top-2 right-2 rounded-full bg-gold-400 text-charcoal-900 px-2 py-0.5 text-[10px] font-bold">
+          SALE
+        </span>
+      )
+    }
+  </a>
+  <div class="p-3 flex flex-col gap-1 flex-1">
+    <a href={`/product/${p.id}`} class="font-semibold text-sm leading-snug line-clamp-2 hover:underline">
+      {p.name}
+    </a>
+    {p.brand && <p class="text-xs text-neutral-500">{p.brand}</p>}
+    <div class="mt-auto pt-1 flex items-end justify-between gap-2 flex-wrap">
+      <p class="font-bold">
+        {formatBds(price)}
+        {p.salePriceBds != null && (
+          <span class="ml-1 text-xs font-normal text-neutral-400 line-through">
+            {formatBds(p.priceBds)}
+          </span>
+        )}
+      </p>
+      <StockBadge qty={qty} />
+    </div>
+    <button
+      type="button"
+      disabled
+      title="Basket checkout arrives in the next update (M3)"
+      class="mt-2 w-full rounded-full bg-charcoal-900 text-white text-sm font-semibold py-2 disabled:opacity-40 disabled:cursor-not-allowed"
+    >
+      Add to Basket
+    </button>
+  </div>
+</article>

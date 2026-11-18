@@ -1,5 +1,15 @@
 ---
+export const prerender = false;
+
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { getCategories, getProducts, usingSampleData } from '../lib/catalog';
+
+const [categories, featured, arrivals] = await Promise.all([
+  getCategories(),
+  getProducts({ featuredOnly: true, sort: 'newest', limit: 4 }),
+  getProducts({ sort: 'newest', limit: 4 }),
+]);
 ---
 
 <BaseLayout>
@@ -18,7 +28,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           >
         </span>
       </a>
-      <button
+      <a
+        href="/basket"
         class="ml-auto w-10 h-10 rounded-full bg-charcoal-700 flex items-center justify-center relative"
         aria-label="Shopping basket"
       >
@@ -33,7 +44,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gold-400 text-charcoal-900 text-xs font-bold flex items-center justify-center"
           >0</span
         >
-      </button>
+      </a>
     </div>
   </header>
 
@@ -75,23 +86,53 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </form>
     </section>
 
-    <!-- Shop by Category (placeholder grid — populated in M2) -->
+    {
+      usingSampleData() && (
+        <p class="max-w-6xl mx-auto px-4 mt-6">
+          <span class="block rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2.5">
+            Showing <strong>SAMPLE</strong> products — real inventory will appear once the store
+            database is connected.
+          </span>
+        </p>
+      )
+    }
+
+    <!-- Shop by Category -->
     <section class="max-w-6xl mx-auto px-4 mt-12">
       <h2 class="text-xl font-bold">Shop by Category</h2>
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
-        <div class="bg-white rounded-2xl p-4 shadow-sm text-sm text-neutral-400 col-span-full">
-          Categories will appear here once the catalogue is connected (M2).
-        </div>
+        {
+          categories.map((c) => (
+            <a
+              href={`/shop?cat=${c.slug}`}
+              class="bg-white rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow text-sm font-semibold text-center flex items-center justify-center min-h-20"
+            >
+              {c.name}
+            </a>
+          ))
+        }
       </div>
     </section>
 
-    <!-- Featured Products (placeholder — populated in M2) -->
+    <!-- Featured Products -->
     <section class="max-w-6xl mx-auto px-4 mt-12">
-      <h2 class="text-xl font-bold">Featured Products</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
-        <div class="bg-white rounded-2xl p-4 shadow-sm text-sm text-neutral-400 col-span-full">
-          Featured products will appear here.
-        </div>
+      <div class="flex items-baseline justify-between">
+        <h2 class="text-xl font-bold">Featured Products</h2>
+        <a href="/shop" class="text-sm text-gold-600 font-semibold hover:underline">View all</a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 mt-4">
+        {featured.map((p) => <ProductCard product={p} />)}
+      </div>
+    </section>
+
+    <!-- New Arrivals -->
+    <section class="max-w-6xl mx-auto px-4 mt-12">
+      <div class="flex items-baseline justify-between">
+        <h2 class="text-xl font-bold">New Arrivals</h2>
+        <a href="/shop?sort=newest" class="text-sm text-gold-600 font-semibold hover:underline">View all</a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 mt-4">
+        {arrivals.map((p) => <ProductCard product={p} />)}
       </div>
     </section>
 
