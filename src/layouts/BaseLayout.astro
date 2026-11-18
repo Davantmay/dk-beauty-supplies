@@ -1,0 +1,28 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Parish Land Hair & Beauty',
+  description = 'Hair Care • Grooming • Beauty Essentials. Shop online anytime — delivery or collection by arrangement in Barbados.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <title>{title}</title>
+  </head>
+  <body class="bg-neutral-50 text-neutral-900 min-h-screen flex flex-col">
+    <slot />
+  </body>
+</html>

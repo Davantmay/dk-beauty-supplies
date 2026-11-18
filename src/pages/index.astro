@@ -1,0 +1,132 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout>
+  <!-- Header -->
+  <header class="bg-charcoal-900 text-white sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+      <a href="/" class="flex items-center gap-2 min-w-0">
+        <span
+          class="w-9 h-9 rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center shrink-0"
+          aria-hidden="true">PL</span
+        >
+        <span class="leading-tight min-w-0">
+          <span class="block font-semibold truncate">Parish Land Hair &amp; Beauty</span>
+          <span class="block text-xs text-neutral-400 truncate"
+            >Hair Care • Grooming • Beauty Essentials</span
+          >
+        </span>
+      </a>
+      <button
+        class="ml-auto w-10 h-10 rounded-full bg-charcoal-700 flex items-center justify-center relative"
+        aria-label="Shopping basket"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 4.6a1 1 0 00.9 1.4H19M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"
+          ></path>
+        </svg>
+        <span
+          class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gold-400 text-charcoal-900 text-xs font-bold flex items-center justify-center"
+          >0</span
+        >
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero -->
+    <section class="bg-charcoal-950 text-white">
+      <div class="max-w-6xl mx-auto px-4 py-14 sm:py-20 text-center">
+        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">
+          Parish Land <span class="text-gold-400">Hair &amp; Beauty</span>
+        </h1>
+        <p class="mt-3 text-neutral-300 text-lg">Hair Care • Grooming • Beauty Essentials</p>
+        <p class="mt-5 inline-block bg-charcoal-800 border border-charcoal-600 rounded-full px-5 py-2 text-sm">
+          Shop Online Anytime. Delivery or Collection by Arrangement.
+        </p>
+        <div class="mt-8">
+          <a
+            href="/shop"
+            class="inline-block bg-gold-400 hover:bg-gold-300 text-charcoal-900 font-semibold rounded-full px-8 py-3"
+            >Browse Products</a
+          >
+        </div>
+      </div>
+    </section>
+
+    <!-- Search -->
+    <section class="max-w-6xl mx-auto px-4 -mt-6">
+      <form action="/shop" method="get" class="bg-white rounded-2xl shadow-lg flex overflow-hidden">
+        <input
+          type="search"
+          name="q"
+          placeholder="Search hair care, grooming & beauty products…"
+          class="flex-1 px-4 py-3 outline-none min-w-0"
+        />
+        <button
+          type="submit"
+          class="bg-charcoal-900 text-white px-5 font-medium hover:bg-charcoal-700"
+          >Search</button
+        >
+      </form>
+    </section>
+
+    <!-- Shop by Category (placeholder grid — populated in M2) -->
+    <section class="max-w-6xl mx-auto px-4 mt-12">
+      <h2 class="text-xl font-bold">Shop by Category</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm text-sm text-neutral-400 col-span-full">
+          Categories will appear here once the catalogue is connected (M2).
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Products (placeholder — populated in M2) -->
+    <section class="max-w-6xl mx-auto px-4 mt-12">
+      <h2 class="text-xl font-bold">Featured Products</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm text-sm text-neutral-400 col-span-full">
+          Featured products will appear here.
+        </div>
+      </div>
+    </section>
+
+    <!-- How ordering works -->
+    <section class="bg-white mt-12 py-10">
+      <div class="max-w-6xl mx-auto px-4">
+        <h2 class="text-xl font-bold text-center">How Ordering Works</h2>
+        <ol class="mt-6 grid sm:grid-cols-3 gap-4 text-center">
+          <li class="rounded-2xl bg-neutral-50 p-5">
+            <div class="w-10 h-10 mx-auto rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center">1</div>
+            <h3 class="font-semibold mt-3">Browse &amp; Add to Basket</h3>
+            <p class="text-sm text-neutral-600 mt-1">Shop online anytime, even when the shop is closed.</p>
+          </li>
+          <li class="rounded-2xl bg-neutral-50 p-5">
+            <div class="w-10 h-10 mx-auto rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center">2</div>
+            <h3 class="font-semibold mt-3">Send Order via WhatsApp</h3>
+            <p class="text-sm text-neutral-600 mt-1">Your order is sent to us as a WhatsApp message for confirmation.</p>
+          </li>
+          <li class="rounded-2xl bg-neutral-50 p-5">
+            <div class="w-10 h-10 mx-auto rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center">3</div>
+            <h3 class="font-semibold mt-3">Delivery or Collection</h3>
+            <p class="text-sm text-neutral-600 mt-1">We confirm availability and arrange delivery or collection with you.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-charcoal-900 text-neutral-300 mt-0">
+    <div class="max-w-6xl mx-auto px-4 py-8 text-center text-sm">
+      <p class="text-white font-semibold">Parish Land Hair &amp; Beauty</p>
+      <p class="mt-1">Barbados • Orders via WhatsApp • Prices in BDS$</p>
+      <p class="mt-3 text-neutral-500">
+        Orders are only confirmed once we reply to your WhatsApp message.
+      </p>
+    </div>
+  </footer>
+</BaseLayout>
