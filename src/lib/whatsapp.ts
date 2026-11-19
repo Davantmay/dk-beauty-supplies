@@ -9,8 +9,8 @@ export interface OrderLine {
 
 export interface OrderDetails {
   orderRef: string;
-  customerName: string;
-  customerPhone: string;
+  customerName?: string;
+  customerPhone?: string;
   notes?: string;
   fulfilment: 'collection' | 'delivery';
   deliveryArea?: string | null;
@@ -31,14 +31,16 @@ export function buildOrderMessage(o: OrderDetails): string {
     `Order Ref: ${o.orderRef}`,
     `Status: Awaiting confirmation`,
     '',
-    `Customer: ${o.customerName}`,
-    `Phone: ${o.customerPhone}`,
+  ];
+  if (o.customerName) lines.push(`Customer: ${o.customerName}`);
+  if (o.customerPhone) lines.push(`Phone: ${o.customerPhone}`);
+  lines.push(
     `Fulfilment: ${
       o.fulfilment === 'delivery'
         ? `Local Delivery — ${o.deliveryArea ?? 'Area TBC'}`
         : 'Shop Collection'
     }`,
-  ];
+  );
   if (o.preferred) lines.push(`Preferred: ${o.preferred}`);
   if (o.notes) lines.push(`Notes: ${o.notes}`);
 

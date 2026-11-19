@@ -18,11 +18,9 @@ interface InItem {
 
 interface CheckoutBody {
   clientRef?: string;
-  customer?: { name?: string; phone?: string; notes?: string };
+  customer?: { notes?: string };
   fulfilment?: string;
   deliveryArea?: string;
-  preferredDate?: string;
-  preferredWindow?: string;
   items?: InItem[];
   /** Honeypot — must stay empty. */
   website?: string;
@@ -60,28 +58,28 @@ export const POST: APIRoute = async ({ request }) => {
   }
   if (body.website) return bad('Invalid request.'); // honeypot
 
-  const name = body.customer?.name?.trim() ?? '';
-  const phone = body.customer?.phone?.trim() ?? '';
   const notes = body.customer?.notes?.trim().slice(0, 500) ?? '';
   const fulfilment = body.fulfilment;
   const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
 
-  if (name.length < 2 || name.length > 80) return bad('Please enter your name.');
-  if (!/^[+()\-\s0-9]{6,20}$/.test(phone)) return bad('Please enter a valid contact number.');
   if (fulfilment !== 'collection' && fulfilment !== 'delivery') {
     return bad('Please choose delivery or collection.');
   }
   if (items.length === 0) return bad('Your basket is empty.');
 
-  // --- delivery area (server-side lookup — never trust the client) ----
+  // --- delivery area: free text (neighbourhood/parish). If it matches a
+  // configured area we attach that fee, otherwise "To Be Confirmed".
   let deliveryFeeBds: number | null = null;
   let deliveryArea: string | null = null;
   if (fulfilment === 'delivery') {
+    const raw = body.deliveryArea?.trim() ?? '';
+    if (raw.length < 2 || raw.length > 160) {
+      return bad('Please enter your delivery area.');
+    }
+    deliveryArea = raw;
     const areas = await getDeliveryAreas();
-    const area = areas.find((a) => a.area === body.deliveryArea?.trim());
-    if (!area) return bad('Please choose a valid delivery area.');
-    deliveryArea = area.area;
-    deliveryFeeBds = area.feeBds; // may be null = "To Be Confirmed"
+    const match = areas.find((a) => a.area.toLowerCase() === raw.toLowerCase());
+    deliveryFeeBds = match?.feeBds ?? null;
   }
 
   // --- re-price every line from the catalogue --------------------------
@@ -150,10 +148,6 @@ export const POST: APIRoute = async ({ request }) => {
     fulfilment === 'delivery' && deliveryFeeBds == null
       ? null
       : subtotalBds + (deliveryFeeBds ?? 0);
-  const preferred = [body.preferredDate, body.preferredWindow]
-    .filter(Boolean)
-    .join(' • ')
-    .slice(0, 120);
 
   // --- persistence (service role, server-side only) --------------------
   const status = catalogStatus();
@@ -177,12 +171,12 @@ export const POST: APIRoute = async ({ request }) => {
         id: ref,
         client_ref: body.clientRef,
         status: 'awaiting_confirmation',
-        customer_name: name,
-        customer_phone: phone,
+        customer_name: null,
+        customer_phone: null,
         fulfilment,
         delivery_area: deliveryArea,
         delivery_fee_bds: deliveryFeeBds,
-        preferred_window: preferred || null,
+        preferred_window: null,
         notes: notes || null,
         items: lines,
         subtotal_bds: subtotalBds,
@@ -205,12 +199,9 @@ export const POST: APIRoute = async ({ request }) => {
 
   const details = {
     orderRef: ref,
-    customerName: name,
-    customerPhone: phone,
     notes: notes || undefined,
     fulfilment: fulfilment as 'collection' | 'delivery',
     deliveryArea,
-    preferred: preferred || null,
     lines,
     subtotalBds,
     deliveryFeeBds: fulfilment === 'delivery' ? deliveryFeeBds : undefined,

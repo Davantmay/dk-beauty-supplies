@@ -4,21 +4,14 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import BasketApp from '../components/BasketApp';
-import { getCollectionWindows, getDeliveryAreas } from '../lib/fulfilment';
+import { getDeliveryAreas } from '../lib/fulfilment';
 
-const [deliveryAreas, collectionWindows] = await Promise.all([
-  getDeliveryAreas(),
-  getCollectionWindows(),
-]);
+const deliveryAreas = await getDeliveryAreas();
 ---
 
 <BaseLayout title="Your Basket — Parish Land Hair & Beauty">
   <SiteHeader />
   <main class="flex-1 w-full">
-    <BasketApp
-      client:load
-      deliveryAreas={deliveryAreas}
-      collectionWindows={collectionWindows}
-    />
+    <BasketApp client:load deliveryAreas={deliveryAreas} />
   </main>
 </BaseLayout>

@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { basket, useBasket, type BasketItem } from '../lib/basket';
-import type { CollectionWindow, DeliveryArea } from '../lib/fulfilment';
+import type { DeliveryArea } from '../lib/fulfilment';
 import { formatBds } from '../lib/types';
 
 interface Props {
   deliveryAreas: DeliveryArea[];
-  collectionWindows: CollectionWindow[];
 }
 
 interface PreparedOrder {
@@ -21,13 +20,7 @@ const LAST_ORDER_KEY = 'pllastorder';
 const inputCls =
   'w-full rounded-xl border border-neutral-300 px-4 py-3 text-base outline-none focus:border-gold-500 bg-white';
 
-function tomorrow(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
-export default function CheckoutSection({ deliveryAreas, collectionWindows }: Props) {
+export default function CheckoutSection({ deliveryAreas }: Props) {
   const items = useBasket();
   const [open, setOpen] = useState(false);
   const [prepared, setPrepared] = useState<PreparedOrder | null>(null);
@@ -37,12 +30,8 @@ export default function CheckoutSection({ deliveryAreas, collectionWindows }: Pr
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
 
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
   const [fulfilment, setFulfilment] = useState<'collection' | 'delivery'>('collection');
   const [area, setArea] = useState('');
-  const [date, setDate] = useState('');
-  const [windowId, setWindowId] = useState('');
   const [notes, setNotes] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
@@ -58,21 +47,11 @@ export default function CheckoutSection({ deliveryAreas, collectionWindows }: Pr
     } catch {}
   }, []);
 
-  const windowsForDate = useMemo(() => {
-    if (!date) return [];
-    const dow = new Date(`${date}T12:00:00`).getDay();
-    return collectionWindows.filter((w) => w.dayOfWeek === dow);
-  }, [date, collectionWindows]);
-
-  const selectedWindow = collectionWindows.find((w) => String(w.id) === windowId);
-
   async function submit() {
     setError(null);
     setReviewWarnings([]);
-    if (name.trim().length < 2) return setError('Please enter your name.');
-    if (!/^[+()\-\s0-9]{6,20}$/.test(phone.trim()))
-      return setError('Please enter a valid contact number.');
-    if (fulfilment === 'delivery' && !area) return setError('Please choose your delivery area.');
+    if (fulfilment === 'delivery' && area.trim().length < 2)
+      return setError('Please enter your delivery area (neighbourhood and parish).');
 
     setSubmitting(true);
     try {
@@ -81,11 +60,9 @@ export default function CheckoutSection({ deliveryAreas, collectionWindows }: Pr
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           clientRef,
-          customer: { name: name.trim(), phone: phone.trim(), notes: notes.trim() },
+          customer: { notes: notes.trim() },
           fulfilment,
-          deliveryArea: fulfilment === 'delivery' ? area : undefined,
-          preferredDate: date || undefined,
-          preferredWindow: selectedWindow?.label,
+          deliveryArea: fulfilment === 'delivery' ? area.trim() : undefined,
           items: basket.getItems().map((i: BasketItem) => ({
             productId: i.productId,
             variationId: i.variationId,
@@ -126,9 +103,7 @@ export default function CheckoutSection({ deliveryAreas, collectionWindows }: Pr
             maxQty: line.maxQty ?? item.maxQty,
           };
           if (line.unitPriceBds != null && line.unitPriceBds !== item.unitPriceBds) {
-            warnings.push(
-              `"${item.name}" price changed to ${formatBds(line.unitPriceBds)}.`,
-            );
+            warnings.push(`"${item.name}" price changed to ${formatBds(line.unitPriceBds)}.`);
             patch.unitPriceBds = line.unitPriceBds;
           }
           if (line.maxQty === 0) {
@@ -136,7 +111,8 @@ export default function CheckoutSection({ deliveryAreas, collectionWindows }: Pr
             warnings.push(`"${item.name}" sold out and was removed.`);
             continue;
           }
-          if (item.qty > line.maxQty) warnings.push(`"${item.name}" quantity reduced to ${line.maxQty}.`);
+          if (item.qty > line.maxQty)
+            warnings.push(`"${item.name}" quantity reduced to ${line.maxQty}.`);
           basket.update(key, patch);
         }
         warnings.push('Please review your updated basket, then submit again.');
@@ -252,25 +228,7 @@ export default function CheckoutSection({ deliveryAreas, collectionWindows }: Pr
         </button>
       ) : (
         <div className="flex flex-col gap-3">
-          <h2 className="font-bold text-lg">Your Details</h2>
-
-          <input
-            className={inputCls}
-            placeholder="Your name *"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="name"
-            maxLength={80}
-          />
-          <input
-            className={inputCls}
-            placeholder="Contact number (e.g. 246-XXX-XXXX) *"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            autoComplete="tel"
-            inputMode="tel"
-            maxLength={20}
-          />
+          <h2 className="font-bold text-lg">Delivery or Collection?</h2>
 
           <div className="grid grid-cols-2 gap-2">
             {(
@@ -295,70 +253,39 @@ export default function CheckoutSection({ deliveryAreas, collectionWindows }: Pr
           </div>
 
           {fulfilment === 'delivery' && (
-            <select
-              className={inputCls}
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              aria-label="Delivery area"
-            >
-              <option value="">Select your parish / area *</option>
-              {deliveryAreas.map((a) => (
-                <option key={a.id} value={a.area}>
-                  {a.area}
-                  {a.feeBds != null ? ` — ${formatBds(a.feeBds)}` : ' — fee to be confirmed'}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label className="block text-sm font-semibold mb-1" htmlFor="delivery-area">
+                Delivery Area *
+              </label>
+              <input
+                id="delivery-area"
+                className={inputCls}
+                placeholder="e.g. Parish Land, Christ Church"
+                value={area}
+                onChange={(e) => setArea(e.target.value)}
+                list="pl-delivery-areas"
+                maxLength={160}
+              />
+              <datalist id="pl-delivery-areas">
+                {deliveryAreas.map((a) => (
+                  <option key={a.id} value={a.area} />
+                ))}
+              </datalist>
+            </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <label className="text-sm">
-              <span className="block font-semibold mb-1">
-                Preferred {fulfilment === 'delivery' ? 'delivery' : 'collection'} date
-              </span>
-              <input
-                type="date"
-                className={inputCls}
-                value={date}
-                min={tomorrow()}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </label>
-            <label className="text-sm">
-              <span className="block font-semibold mb-1">Preferred time</span>
-              <select
-                className={inputCls}
-                value={windowId}
-                onChange={(e) => setWindowId(e.target.value)}
-                disabled={!date || windowsForDate.length === 0}
-              >
-                <option value="">
-                  {!date
-                    ? 'Choose a date first'
-                    : windowsForDate.length === 0
-                      ? 'No set windows — arrange on WhatsApp'
-                      : 'Select a time window'}
-                </option>
-                {windowsForDate.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p className="text-xs text-neutral-500 -mt-1">
-            Delivery and collection times are subject to confirmation — we don't offer automatic
-            same-day fulfilment.
-          </p>
-
-          <textarea
-            className={`${inputCls} min-h-20`}
-            placeholder="Order notes (optional)"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={500}
-          />
+          <details>
+            <summary className="text-sm text-neutral-500 cursor-pointer select-none">
+              Add a note (optional)
+            </summary>
+            <textarea
+              className={`${inputCls} min-h-20 mt-2`}
+              placeholder="Anything we should know about your order?"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={500}
+            />
+          </details>
 
           {/* honeypot */}
           <input
