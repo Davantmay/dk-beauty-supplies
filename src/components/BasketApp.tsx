@@ -1,8 +1,82 @@
-import { basket, basketSubtotalBds, useBasket } from '../lib/basket';
+import { useEffect, useState } from 'react';
+import { basket, basketSubtotalBds, useBasket, type BasketItem } from '../lib/basket';
 import { formatBds } from '../lib/types';
+
+interface RevalidatedLine {
+  productId: string;
+  variationId: string | null;
+  ok: boolean;
+  name?: string;
+  variantLabel?: string | null;
+  unitPriceBds?: number;
+  maxQty?: number;
+  image?: string | null;
+}
+
+/** Re-check prices/stock against the live catalogue; correct and warn. */
+async function revalidateBasket(): Promise<string[]> {
+  const current = basket.getItems();
+  if (current.length === 0) return [];
+  const res = await fetch('/api/revalidate', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      items: current.map((i) => ({ productId: i.productId, variationId: i.variationId })),
+    }),
+  });
+  if (!res.ok) throw new Error(`revalidate ${res.status}`);
+  const data = (await res.json()) as { catalogue: string; lines: RevalidatedLine[] };
+  if (data.catalogue === 'error' || data.catalogue === 'unconfigured') {
+    throw new Error('catalogue unavailable');
+  }
+
+  const warnings: string[] = [];
+  for (const line of data.lines) {
+    const key = `${line.productId}:${line.variationId ?? 'base'}`;
+    const item = basket.getItems().find((i) => i.key === key);
+    if (!item) continue;
+    if (!line.ok) {
+      basket.remove(key);
+      warnings.push(`“${item.name}” was removed — it is no longer available.`);
+      continue;
+    }
+    const patch: Partial<BasketItem> = {
+      name: line.name ?? item.name,
+      variantLabel: line.variantLabel ?? item.variantLabel,
+      image: line.image ?? item.image,
+    };
+    if (line.unitPriceBds != null && line.unitPriceBds !== item.unitPriceBds) {
+      warnings.push(
+        `Price of “${item.name}” changed from ${formatBds(item.unitPriceBds)} to ${formatBds(line.unitPriceBds)}.`,
+      );
+      patch.unitPriceBds = line.unitPriceBds;
+    }
+    if (line.maxQty != null) {
+      if (line.maxQty === 0) {
+        basket.remove(key);
+        warnings.push(`“${item.name}” sold out and was removed from your basket.`);
+        continue;
+      }
+      if (item.qty > line.maxQty) {
+        warnings.push(`“${item.name}” quantity reduced to ${line.maxQty} — that's all we have in stock.`);
+      }
+      patch.maxQty = line.maxQty;
+    }
+    basket.update(key, patch);
+  }
+  return warnings;
+}
 
 export default function BasketApp() {
   const items = useBasket();
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [checkFailed, setCheckFailed] = useState(false);
+
+  useEffect(() => {
+    revalidateBasket()
+      .then(setWarnings)
+      .catch(() => setCheckFailed(true));
+  }, []);
 
   if (items.length === 0) {
     return (
@@ -36,6 +110,23 @@ export default function BasketApp() {
       <p className="text-sm text-neutral-500 mb-5">
         Check your items below. Prices and availability are confirmed when we reply on WhatsApp.
       </p>
+
+      {checkFailed && (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 mb-4">
+          We couldn't verify the latest prices and stock just now — your basket is unchanged.
+          Please review everything before sending your order.
+        </div>
+      )}
+      {warnings.length > 0 && (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 mb-4">
+          <p className="font-semibold mb-1">Your basket was updated:</p>
+          <ul className="list-disc pl-5 flex flex-col gap-0.5">
+            {warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <ul className="flex flex-col gap-3">
         {items.map((item) => (

@@ -4,13 +4,14 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ProductCard from '../components/ProductCard.astro';
-import { getCategories, getProducts, usingSampleData } from '../lib/catalog';
+import { catalogStatus, getCategories, getProducts, usingSampleData } from '../lib/catalog';
 
 const [categories, featured, arrivals] = await Promise.all([
   getCategories(),
   getProducts({ featuredOnly: true, sort: 'newest', limit: 4 }),
   getProducts({ sort: 'newest', limit: 4 }),
 ]);
+const catalogueDown = catalogStatus() === 'error' || catalogStatus() === 'unconfigured';
 ---
 
 <BaseLayout>
@@ -60,6 +61,17 @@ const [categories, featured, arrivals] = await Promise.all([
           <span class="block rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2.5">
             Showing <strong>SAMPLE</strong> products — real inventory will appear once the store
             database is connected.
+          </span>
+        </p>
+      )
+    }
+
+    {
+      catalogueDown && (
+        <p class="max-w-6xl mx-auto px-4 mt-6">
+          <span class="block rounded-xl bg-neutral-100 border border-neutral-300 text-neutral-700 text-sm px-4 py-3 text-center">
+            Our online catalogue isn't available right now — please try again shortly or message
+            us on WhatsApp.
           </span>
         </p>
       )

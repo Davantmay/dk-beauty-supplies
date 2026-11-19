@@ -70,6 +70,16 @@ export const basket = {
     writeItems(items);
   },
 
+  /** Overwrite a line with current catalogue data (price, stock, image). */
+  update(key: string, patch: Partial<Omit<BasketItem, 'key'>>) {
+    const items = readItems();
+    const item = items.find((i) => i.key === key);
+    if (!item) return;
+    Object.assign(item, patch);
+    item.qty = Math.min(item.qty, item.maxQty);
+    writeItems(items);
+  },
+
   remove(key: string) {
     writeItems(readItems().filter((i) => i.key !== key));
   },

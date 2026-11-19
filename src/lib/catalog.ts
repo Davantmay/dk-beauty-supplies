@@ -62,13 +62,45 @@ function mapProduct(row: DbProduct): Product {
   };
 }
 
+export type CatalogStatus = 'sample' | 'live' | 'unconfigured' | 'error';
+
+let lastError: string | null = null;
+
+/** Last catalogue query error, if any. */
+export function getCatalogError(): string | null {
+  return lastError;
+}
+
+/**
+ * Where catalogue data is coming from right now.
+ *
+ * - 'live'         — Supabase reachable
+ * - 'error'        — Supabase configured but the query failed
+ * - 'sample'       — no Supabase env vars, and sample data is allowed
+ *                    (never on a deployed Netlify production context,
+ *                    unless PUBLIC_SAMPLE_CATALOGUE=1 is set explicitly)
+ * - 'unconfigured' — no Supabase env vars on production: the storefront
+ *                    must show a setup notice, never fake products
+ */
+export function catalogStatus(): CatalogStatus {
+  if (lastError) return 'error';
+  if (getSupabase()) return 'live';
+  const context =
+    (import.meta.env.CONTEXT as string | undefined) ??
+    (typeof process !== 'undefined' ? process.env.CONTEXT : undefined);
+  const deployedProd = context === 'production';
+  const samplesAllowed = !deployedProd || import.meta.env.PUBLIC_SAMPLE_CATALOGUE === '1';
+  return samplesAllowed ? 'sample' : 'unconfigured';
+}
+
 export function usingSampleData(): boolean {
-  return getSupabase() === null;
+  return catalogStatus() === 'sample';
 }
 
 export async function getCategories(): Promise<Category[]> {
   const supabase = getSupabase();
   if (!supabase) {
+    if (!usingSampleData()) return [];
     return sampleCategories.filter((c) => !c.hidden).sort((a, b) => a.sortOrder - b.sortOrder);
   }
   const { data, error } = await supabase
@@ -76,7 +108,11 @@ export async function getCategories(): Promise<Category[]> {
     .select('*')
     .eq('hidden', false)
     .order('sort_order');
-  if (error || !data) return [];
+  if (error) {
+    lastError = error.message;
+    return [];
+  }
+  if (!data) return [];
   return (data as DbCategory[]).map((c) => ({
     id: c.id,
     name: c.name,
@@ -91,7 +127,7 @@ const PRODUCT_SELECT = '*,product_images(url,sort_order),product_variations(id,a
 export async function getProducts(query: ProductQuery = {}): Promise<Product[]> {
   const supabase = getSupabase();
   if (!supabase) {
-    return filterProducts(sampleProducts, query);
+    return usingSampleData() ? filterProducts(sampleProducts, query) : [];
   }
   let req = supabase
     .from('products')
@@ -100,7 +136,11 @@ export async function getProducts(query: ProductQuery = {}): Promise<Product[]> 
   if (query.categorySlug) req = req.eq('categories.slug', query.categorySlug);
   if (query.featuredOnly) req = req.eq('featured', true);
   const { data, error } = await req;
-  if (error || !data) return [];
+  if (error) {
+    lastError = error.message;
+    return [];
+  }
+  if (!data) return [];
   const products = (data as DbProduct[]).map(mapProduct);
   // Search/sort applied client-side: text search needs ilike on multiple
   // columns and effective-price sorting needs computed fields.
@@ -110,7 +150,7 @@ export async function getProducts(query: ProductQuery = {}): Promise<Product[]> 
 export async function getProduct(id: string): Promise<Product | null> {
   const supabase = getSupabase();
   if (!supabase) {
-    return sampleProducts.find((p) => p.id === id) ?? null;
+    return usingSampleData() ? (sampleProducts.find((p) => p.id === id) ?? null) : null;
   }
   const { data, error } = await supabase
     .from('products')
@@ -118,7 +158,12 @@ export async function getProduct(id: string): Promise<Product | null> {
     .eq('id', id)
     .eq('hidden', false)
     .single();
-  if (error || !data) return null;
+  if (error) {
+    // PGRST116 = no rows: a genuine 404, not a catalogue failure.
+    if (error.code !== 'PGRST116') lastError = error.message;
+    return null;
+  }
+  if (!data) return null;
   return mapProduct(data as DbProduct);
 }
 
