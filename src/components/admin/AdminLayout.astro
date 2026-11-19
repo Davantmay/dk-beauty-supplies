@@ -1,0 +1,101 @@
+---
+interface Props {
+  title: string;
+  active: 'dashboard' | 'products' | 'inventory' | 'orders' | 'delivery' | 'settings';
+}
+
+const { title, active } = Astro.props;
+
+const nav = [
+  { key: 'dashboard', label: 'Dashboard', href: '/admin' },
+  { key: 'products', label: 'Products', href: '/admin/products' },
+  { key: 'inventory', label: 'Inventory', href: '/admin/inventory' },
+  { key: 'orders', label: 'Orders', href: '/admin/orders' },
+  { key: 'delivery', label: 'Delivery & Collection', href: '/admin/delivery' },
+  { key: 'settings', label: 'Store Settings', href: '/admin/settings' },
+] as const;
+---
+
+<header class="bg-charcoal-900 text-white sticky top-0 z-40">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+    <a href="/admin" class="flex items-center gap-2 min-w-0">
+      <span
+        class="w-9 h-9 rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center shrink-0"
+        aria-hidden="true">PL</span
+      >
+      <span class="leading-tight">
+        <span class="block font-semibold">Store Admin</span>
+        <span class="block text-xs text-neutral-400">Parish Land Hair &amp; Beauty</span>
+      </span>
+    </a>
+
+    <!-- Mobile nav -->
+    <details class="ml-auto md:hidden relative">
+      <summary
+        class="list-none w-10 h-10 rounded-full bg-charcoal-700 flex items-center justify-center cursor-pointer"
+        aria-label="Menu"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </summary>
+      <nav
+        class="absolute right-0 top-12 w-56 bg-white text-neutral-900 rounded-2xl shadow-xl p-2 flex flex-col"
+      >
+        {
+          nav.map((item) => (
+            <a
+              href={item.href}
+              class={`rounded-xl px-4 py-2.5 text-sm font-semibold ${
+                active === item.key ? 'bg-charcoal-900 text-white' : 'hover:bg-neutral-100'
+              }`}
+            >
+              {item.label}
+            </a>
+          ))
+        }
+        <form method="post" action="/api/auth/logout">
+          <button
+            type="submit"
+            class="w-full text-left rounded-xl px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"
+          >
+            Logout
+          </button>
+        </form>
+      </nav>
+    </details>
+  </div>
+
+  <!-- Desktop nav -->
+  <nav class="hidden md:block border-t border-charcoal-700">
+    <div class="max-w-5xl mx-auto px-4 flex items-center gap-1 overflow-x-auto">
+      {
+        nav.map((item) => (
+          <a
+            href={item.href}
+            class={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${
+              active === item.key
+                ? 'border-gold-400 text-white'
+                : 'border-transparent text-neutral-400 hover:text-white'
+            }`}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <form method="post" action="/api/auth/logout" class="ml-auto">
+        <button
+          type="submit"
+          class="px-4 py-2.5 text-sm font-semibold text-red-400 hover:text-red-300 whitespace-nowrap"
+        >
+          Logout
+        </button>
+      </form>
+    </div>
+  </nav>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-6 flex-1 w-full">
+  <h1 class="text-2xl font-bold mb-5">{title}</h1>
+  <slot />
+</main>

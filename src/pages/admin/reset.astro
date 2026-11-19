@@ -1,0 +1,115 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { adminConfigured, createSupabaseServer } from '../../lib/admin';
+
+if (!adminConfigured()) return Astro.redirect('/admin/login');
+
+const supabase = createSupabaseServer(Astro);
+let error: string | null = null;
+let ready = false;
+
+if (supabase) {
+  // Recovery links arrive with either a PKCE `code` or `token_hash`.
+  const code = Astro.url.searchParams.get('code');
+  const tokenHash = Astro.url.searchParams.get('token_hash');
+  if (code) {
+    const { error: e } = await supabase.auth.exchangeCodeForSession(code);
+    ready = !e;
+    if (e) error = 'This reset link is invalid or has expired. Please request a new one.';
+  } else if (tokenHash) {
+    const { error: e } = await supabase.auth.verifyOtp({
+      type: 'recovery',
+      token_hash: tokenHash,
+    });
+    ready = !e;
+    if (e) error = 'This reset link is invalid or has expired. Please request a new one.';
+  } else {
+    // Session may already exist from the code exchange cookie.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    ready = Boolean(user);
+    if (!ready) error = 'This reset link is invalid or has expired. Please request a new one.';
+  }
+}
+
+if (Astro.request.method === 'POST' && supabase && ready) {
+  const form = await Astro.request.formData();
+  const password = String(form.get('password') ?? '');
+  const confirm = String(form.get('confirm') ?? '');
+  if (password.length < 8) {
+    error = 'Password must be at least 8 characters.';
+  } else if (password !== confirm) {
+    error = 'Passwords do not match.';
+  } else {
+    const { error: e } = await supabase.auth.updateUser({ password });
+    if (e) {
+      error = 'Could not update your password. Please try again.';
+    } else {
+      await supabase.auth.signOut();
+      return Astro.redirect('/admin/login?reset=ok');
+    }
+  }
+}
+---
+
+<BaseLayout title="Set New Password — Parish Land Hair & Beauty Admin">
+  <main class="flex-1 flex items-center justify-center px-4 py-16 bg-neutral-50">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-sm p-6">
+      <h1 class="text-xl font-bold text-center">Set New Password</h1>
+      {
+        !ready ? (
+          <div class="mt-4">
+            <p class="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5">
+              {error ?? 'This reset link is invalid or has expired.'}
+            </p>
+            <a
+              href="/admin/forgot"
+              class="block mt-4 text-center text-gold-600 font-semibold hover:underline"
+            >
+              Request a new link
+            </a>
+          </div>
+        ) : (
+          <form method="post" class="mt-4 flex flex-col gap-3">
+            {error && (
+              <p class="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5">
+                {error}
+              </p>
+            )}
+            <label class="text-sm font-semibold">
+              New password
+              <input
+                type="password"
+                name="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="mt-1 w-full rounded-xl border border-neutral-300 px-4 py-3 text-base font-normal outline-none focus:border-gold-500"
+              />
+            </label>
+            <label class="text-sm font-semibold">
+              Confirm password
+              <input
+                type="password"
+                name="confirm"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="mt-1 w-full rounded-xl border border-neutral-300 px-4 py-3 text-base font-normal outline-none focus:border-gold-500"
+              />
+            </label>
+            <button
+              type="submit"
+              class="rounded-full bg-charcoal-900 text-white font-bold py-3.5 hover:bg-charcoal-700"
+            >
+              Update Password
+            </button>
+          </form>
+        )
+      }
+    </div>
+  </main>
+</BaseLayout>

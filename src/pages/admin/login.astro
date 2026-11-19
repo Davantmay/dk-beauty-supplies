@@ -1,0 +1,119 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { adminConfigured, createSupabaseServer, getAdminSession } from '../../lib/admin';
+
+if (!adminConfigured()) {
+  // Render the "not configured" state below.
+} else {
+  const session = await getAdminSession(Astro);
+  if (session) return Astro.redirect('/admin');
+}
+
+let error: string | null = null;
+
+if (adminConfigured() && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const email = String(form.get('email') ?? '').trim();
+  const password = String(form.get('password') ?? '');
+  const supabase = createSupabaseServer(Astro);
+  if (!supabase || !email || !password) {
+    error = 'Please enter your email and password.';
+  } else {
+    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    if (authError) {
+      error =
+        authError.message.toLowerCase().includes('invalid')
+          ? 'Incorrect email or password.'
+          : 'Sign-in failed. Please try again.';
+    } else {
+      return Astro.redirect('/admin');
+    }
+  }
+}
+
+const configured = adminConfigured();
+---
+
+<BaseLayout title="Admin Login — Parish Land Hair & Beauty">
+  <main class="flex-1 flex items-center justify-center px-4 py-16 bg-neutral-50">
+    <div class="w-full max-w-sm">
+      <div class="text-center mb-6">
+        <span
+          class="inline-flex w-12 h-12 rounded-full bg-charcoal-900 text-gold-400 font-bold items-center justify-center text-lg"
+          >PL</span
+        >
+        <h1 class="text-xl font-bold mt-3">Store Admin</h1>
+        <p class="text-sm text-neutral-500">Parish Land Hair &amp; Beauty</p>
+      </div>
+
+      {
+        !configured ? (
+          <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+            <p class="font-semibold text-neutral-700">Admin isn't configured yet</p>
+            <p class="text-sm text-neutral-500 mt-2">
+              Set <code>PUBLIC_SUPABASE_URL</code> and <code>PUBLIC_SUPABASE_ANON_KEY</code> to
+              enable administrator sign-in.
+            </p>
+            <a href="/" class="inline-block mt-4 text-gold-600 font-semibold hover:underline">
+              Back to store
+            </a>
+          </div>
+        ) : (
+          <form method="post" class="bg-white rounded-2xl shadow-sm p-6 flex flex-col gap-3">
+            {error && (
+              <p class="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5">
+                {error}
+              </p>
+            )}
+            {Astro.url.searchParams.get('reset') === 'ok' && (
+              <p class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-2.5">
+                Password updated — sign in with your new password.
+              </p>
+            )}
+            {Astro.url.searchParams.get('expired') === '1' && (
+              <p class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2.5">
+                Your session expired. Please sign in again.
+              </p>
+            )}
+            {Astro.url.searchParams.get('denied') === '1' && (
+              <p class="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5">
+                That account doesn't have administrator access.
+              </p>
+            )}
+            <label class="text-sm font-semibold">
+              Email
+              <input
+                type="email"
+                name="email"
+                required
+                autocomplete="email"
+                class="mt-1 w-full rounded-xl border border-neutral-300 px-4 py-3 text-base font-normal outline-none focus:border-gold-500"
+              />
+            </label>
+            <label class="text-sm font-semibold">
+              Password
+              <input
+                type="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                class="mt-1 w-full rounded-xl border border-neutral-300 px-4 py-3 text-base font-normal outline-none focus:border-gold-500"
+              />
+            </label>
+            <button
+              type="submit"
+              class="rounded-full bg-charcoal-900 text-white font-bold py-3.5 hover:bg-charcoal-700 mt-1"
+            >
+              Sign In
+            </button>
+            <a href="/admin/forgot" class="text-sm text-center text-neutral-500 hover:underline">
+              Forgot your password?
+            </a>
+          </form>
+        )
+      }
+    </div>
+  </main>
+</BaseLayout>

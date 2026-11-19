@@ -1,0 +1,103 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminLayout from '../../components/admin/AdminLayout.astro';
+import { requireAdmin } from '../../lib/admin';
+import { formatBds, LOW_STOCK_THRESHOLD } from '../../lib/types';
+
+const result = await requireAdmin(Astro);
+if (result instanceof Response) return result;
+const { supabase } = result;
+
+let statsError: string | null = null;
+let pending = 0;
+let todayConfirmed = 0;
+let todayConfirmedTotal = 0;
+let lowStock = 0;
+let activeProducts = 0;
+
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+const [pendingRes, todayRes, activeRes, stockRes] = await Promise.all([
+  supabase
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'awaiting_confirmation'),
+  supabase
+    .from('orders')
+    .select('total_bds')
+    .in('status', ['confirmed', 'completed'])
+    .gte('created_at', today.toISOString()),
+  supabase.from('products').select('id', { count: 'exact', head: true }).eq('hidden', false),
+  supabase.from('products').select('stock_qty, product_variations(stock_qty)'),
+]);
+
+if (pendingRes.error || todayRes.error || activeRes.error || stockRes.error) {
+  statsError =
+    pendingRes.error?.message ??
+    todayRes.error?.message ??
+    activeRes.error?.message ??
+    stockRes.error?.message ??
+    'Could not load dashboard data.';
+} else {
+  pending = pendingRes.count ?? 0;
+  todayConfirmed = todayRes.data?.length ?? 0;
+  todayConfirmedTotal = (todayRes.data ?? []).reduce(
+    (sum, o) => sum + Number(o.total_bds ?? 0),
+    0,
+  );
+  activeProducts = activeRes.count ?? 0;
+  lowStock = (stockRes.data ?? []).filter((p) => {
+    const vars = p.product_variations as { stock_qty: number }[] | null;
+    const qty = vars?.length ? vars.reduce((s, v) => s + v.stock_qty, 0) : p.stock_qty;
+    return qty <= LOW_STOCK_THRESHOLD;
+  }).length;
+}
+---
+
+<BaseLayout title="Dashboard — Store Admin">
+  <AdminLayout title="Dashboard" active="dashboard">
+    {
+      statsError ? (
+        <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
+          <p class="font-semibold text-neutral-700">Couldn't load dashboard data</p>
+          <p class="text-sm text-neutral-500 mt-1">{statsError}</p>
+        </div>
+      ) : (
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <a
+            href="/admin/orders"
+            class="bg-white rounded-2xl shadow-sm p-4 hover:shadow-md transition-shadow"
+          >
+            <p class="text-3xl font-bold text-amber-600">{pending}</p>
+            <p class="text-sm font-semibold mt-1">Pending Orders</p>
+            <p class="text-xs text-neutral-500">Awaiting confirmation</p>
+          </a>
+          <div class="bg-white rounded-2xl shadow-sm p-4">
+            <p class="text-3xl font-bold text-emerald-700">{formatBds(todayConfirmedTotal)}</p>
+            <p class="text-sm font-semibold mt-1">Today's Confirmed Sales</p>
+            <p class="text-xs text-neutral-500">{todayConfirmed} order{todayConfirmed === 1 ? '' : 's'}</p>
+          </div>
+          <a
+            href="/admin/inventory"
+            class="bg-white rounded-2xl shadow-sm p-4 hover:shadow-md transition-shadow"
+          >
+            <p class="text-3xl font-bold text-red-600">{lowStock}</p>
+            <p class="text-sm font-semibold mt-1">Low-Stock Products</p>
+            <p class="text-xs text-neutral-500">{LOW_STOCK_THRESHOLD} or fewer units</p>
+          </a>
+          <a
+            href="/admin/products"
+            class="bg-white rounded-2xl shadow-sm p-4 hover:shadow-md transition-shadow"
+          >
+            <p class="text-3xl font-bold">{activeProducts}</p>
+            <p class="text-sm font-semibold mt-1">Active Products</p>
+            <p class="text-xs text-neutral-500">Visible in the shop</p>
+          </a>
+        </div>
+      )
+    }
+  </AdminLayout>
+</BaseLayout>

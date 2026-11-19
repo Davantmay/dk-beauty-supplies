@@ -1,0 +1,76 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { adminConfigured, createSupabaseServer } from '../../lib/admin';
+
+let sent = false;
+let error: string | null = null;
+
+if (!adminConfigured()) return Astro.redirect('/admin/login');
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const email = String(form.get('email') ?? '').trim();
+  const supabase = createSupabaseServer(Astro);
+  if (!supabase || !email) {
+    error = 'Please enter your email address.';
+  } else {
+    // Always show the same response whether or not the email exists.
+    await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${Astro.url.origin}/admin/reset`,
+    });
+    sent = true;
+  }
+}
+---
+
+<BaseLayout title="Reset Password — Parish Land Hair & Beauty Admin">
+  <main class="flex-1 flex items-center justify-center px-4 py-16 bg-neutral-50">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-sm p-6">
+      <h1 class="text-xl font-bold text-center">Reset Password</h1>
+      {
+        sent ? (
+          <div class="mt-4">
+            <p class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-2.5">
+              If an admin account exists for that email, a password-reset link is on its way.
+            </p>
+            <a
+              href="/admin/login"
+              class="block mt-4 text-center text-gold-600 font-semibold hover:underline"
+            >
+              Back to sign in
+            </a>
+          </div>
+        ) : (
+          <form method="post" class="mt-4 flex flex-col gap-3">
+            {error && (
+              <p class="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5">
+                {error}
+              </p>
+            )}
+            <label class="text-sm font-semibold">
+              Email
+              <input
+                type="email"
+                name="email"
+                required
+                autocomplete="email"
+                class="mt-1 w-full rounded-xl border border-neutral-300 px-4 py-3 text-base font-normal outline-none focus:border-gold-500"
+              />
+            </label>
+            <button
+              type="submit"
+              class="rounded-full bg-charcoal-900 text-white font-bold py-3.5 hover:bg-charcoal-700"
+            >
+              Send Reset Link
+            </button>
+            <a href="/admin/login" class="text-sm text-center text-neutral-500 hover:underline">
+              Back to sign in
+            </a>
+          </form>
+        )
+      }
+    </div>
+  </main>
+</BaseLayout>
