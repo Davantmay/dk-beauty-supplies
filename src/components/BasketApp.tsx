@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { basket, basketSubtotalBds, useBasket, type BasketItem } from '../lib/basket';
 import { formatBds } from '../lib/types';
+import type { CollectionWindow, DeliveryArea } from '../lib/fulfilment';
+import CheckoutSection from './CheckoutSection';
+
+interface Props {
+  deliveryAreas: DeliveryArea[];
+  collectionWindows: CollectionWindow[];
+}
 
 interface RevalidatedLine {
   productId: string;
@@ -67,7 +74,7 @@ async function revalidateBasket(): Promise<string[]> {
   return warnings;
 }
 
-export default function BasketApp() {
+export default function BasketApp({ deliveryAreas, collectionWindows }: Props) {
   const items = useBasket();
   const [warnings, setWarnings] = useState<string[]>([]);
   const [checkFailed, setCheckFailed] = useState(false);
@@ -203,18 +210,9 @@ export default function BasketApp() {
         <p className="text-xs text-neutral-500 mt-1">
           Delivery fee (if applicable) is added at checkout.
         </p>
-        <button
-          type="button"
-          disabled
-          title="WhatsApp checkout arrives in the next update (M4)"
-          className="mt-4 w-full rounded-full bg-whatsapp-600 text-white font-bold py-3.5 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Send Order via WhatsApp
-        </button>
-        <p className="text-xs text-center text-neutral-500 mt-2">
-          WhatsApp checkout is being set up — it will be enabled in the next update.
-        </p>
       </div>
+
+      <CheckoutSection deliveryAreas={deliveryAreas} collectionWindows={collectionWindows} />
     </div>
   );
 }
