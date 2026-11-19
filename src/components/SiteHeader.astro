@@ -1,0 +1,21 @@
+---
+import BasketBadge from './BasketBadge';
+---
+
+<header class="bg-charcoal-900 text-white sticky top-0 z-40">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+    <a href="/" class="flex items-center gap-2 min-w-0">
+      <span
+        class="w-9 h-9 rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center shrink-0"
+        aria-hidden="true">PL</span
+      >
+      <span class="leading-tight min-w-0">
+        <span class="block font-semibold truncate">Parish Land Hair &amp; Beauty</span>
+        <span class="hidden sm:block text-xs text-neutral-400 truncate"
+          >Hair Care • Grooming • Beauty Essentials</span
+        >
+      </span>
+    </a>
+    <BasketBadge client:load />
+  </div>
+</header>

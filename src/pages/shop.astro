@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { getCategories, getProducts, usingSampleData } from '../lib/catalog';
 import type { ProductSort } from '../lib/types';
@@ -36,30 +37,7 @@ const sortOptions: { value: ProductSort; label: string }[] = [
 ---
 
 <BaseLayout title="Shop — Parish Land Hair & Beauty">
-  <header class="bg-charcoal-900 text-white sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-      <a href="/" class="flex items-center gap-2 min-w-0">
-        <span
-          class="w-9 h-9 rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center shrink-0"
-          aria-hidden="true">PL</span
-        >
-        <span class="font-semibold truncate">Parish Land Hair &amp; Beauty</span>
-      </a>
-      <a
-        href="/basket"
-        class="ml-auto w-10 h-10 rounded-full bg-charcoal-700 flex items-center justify-center relative"
-        aria-label="Shopping basket"
-      >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 4.6a1 1 0 00.9 1.4H19M9 22a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z"
-          ></path>
-        </svg>
-      </a>
-    </div>
-  </header>
+  <SiteHeader />
 
   <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
     <nav class="text-sm text-neutral-500 mb-4">

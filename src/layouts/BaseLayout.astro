@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import StickyBasketBar from '../components/StickyBasketBar';
 
 interface Props {
   title?: string;
@@ -22,7 +23,8 @@ const {
     <link rel="icon" href="/favicon.ico" />
     <title>{title}</title>
   </head>
-  <body class="bg-neutral-50 text-neutral-900 min-h-screen flex flex-col">
+  <body class="bg-neutral-50 text-neutral-900 min-h-screen flex flex-col pb-16 md:pb-0">
     <slot />
+    <StickyBasketBar client:load />
   </body>
 </html>

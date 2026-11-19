@@ -2,6 +2,7 @@
 import { effectivePriceBds, formatBds, productStockQty, stockStatus } from '../lib/types';
 import type { Product } from '../lib/types';
 import StockBadge from './StockBadge.astro';
+import AddToBasketButton from './AddToBasketButton';
 
 interface Props {
   product: Product;
@@ -63,13 +64,24 @@ const soldOut = status === 'out';
       </p>
       <StockBadge qty={qty} />
     </div>
-    <button
-      type="button"
-      disabled
-      title="Basket checkout arrives in the next update (M3)"
-      class="mt-2 w-full rounded-full bg-charcoal-900 text-white text-sm font-semibold py-2 disabled:opacity-40 disabled:cursor-not-allowed"
-    >
-      Add to Basket
-    </button>
+    {
+      p.variations.length > 0 ? (
+        <a
+          href={`/product/${p.id}`}
+          class="mt-2 w-full rounded-full bg-charcoal-900 text-white text-sm font-semibold py-2 text-center hover:bg-charcoal-700 transition-colors"
+        >
+          Choose Options
+        </a>
+      ) : (
+        <AddToBasketButton
+          client:visible
+          productId={p.id}
+          name={p.name}
+          unitPriceBds={price}
+          maxQty={p.stockQty}
+          image={p.images[0]}
+        />
+      )
+    }
   </div>
 </article>
