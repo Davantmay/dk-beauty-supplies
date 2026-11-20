@@ -42,9 +42,30 @@ create table if not exists products (
   stock_qty int not null default 0 check (stock_qty >= 0),
   featured boolean not null default false,
   hidden boolean not null default false,
+  archived boolean not null default false,
   is_sample boolean not null default false,
+  low_stock_threshold int,              -- null = store default (3)
   created_at timestamptz not null default now()
 );
+
+-- Cost price kept separate so it is never publicly readable.
+create table if not exists product_costs (
+  product_id text primary key references products (id) on delete cascade,
+  cost_bds numeric(10,2) not null check (cost_bds >= 0)
+);
+
+create table if not exists stock_adjustments (
+  id bigint generated always as identity primary key,
+  product_id text not null references products (id) on delete cascade,
+  variation_id text,
+  delta int not null,
+  reason text,
+  created_by uuid references auth.users (id),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists stock_adjustments_product_idx
+  on stock_adjustments (product_id, created_at desc);
 
 create table if not exists product_images (
   id bigint generated always as identity primary key,
@@ -138,18 +159,26 @@ alter table collection_windows enable row level security;
 alter table orders enable row level security;
 alter table settings enable row level security;
 alter table admin_users enable row level security;
+alter table product_costs enable row level security;
+alter table stock_adjustments enable row level security;
 
 -- Public (anon) read: visible catalogue + fulfilment + non-sensitive settings
 create policy "public read categories" on categories
   for select to anon, authenticated using (not hidden);
 create policy "public read products" on products
-  for select to anon, authenticated using (not hidden);
+  for select to anon, authenticated using (not hidden and not archived);
 create policy "public read product_images" on product_images
   for select to anon, authenticated
-  using (exists (select 1 from products p where p.id = product_id and not p.hidden));
+  using (exists (
+    select 1 from products p
+    where p.id = product_id and not p.hidden and not p.archived
+  ));
 create policy "public read product_variations" on product_variations
   for select to anon, authenticated
-  using (exists (select 1 from products p where p.id = product_id and not p.hidden));
+  using (exists (
+    select 1 from products p
+    where p.id = product_id and not p.hidden and not p.archived
+  ));
 create policy "public read delivery_areas" on delivery_areas
   for select to anon, authenticated using (enabled);
 create policy "public read collection_windows" on collection_windows
@@ -179,6 +208,26 @@ create policy "admin update orders" on orders
   for update to authenticated using (is_admin()) with check (is_admin());
 create policy "admin read own admin row" on admin_users
   for select to authenticated using (user_id = auth.uid());
+create policy "admin all product_costs" on product_costs
+  for all to authenticated using (is_admin()) with check (is_admin());
+create policy "admin read stock_adjustments" on stock_adjustments
+  for select to authenticated using (is_admin());
+create policy "admin insert stock_adjustments" on stock_adjustments
+  for insert to authenticated with check (is_admin());
 
 -- Orders are inserted by the service-role key (bypasses RLS) inside the
 -- Netlify checkout function — never from the browser.
+
+-- Product photographs live in a public-read, admin-write Storage bucket.
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do nothing;
+
+create policy "public read product images" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'product-images');
+
+create policy "admin write product images" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'product-images' and is_admin())
+  with check (bucket_id = 'product-images' and is_admin());

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Product } from '../lib/types';
-import { effectivePriceBds, formatBds, stockStatus } from '../lib/types';
+import { effectivePriceBds, formatBds, productThreshold, stockStatus } from '../lib/types';
 import { basket } from '../lib/basket';
 
 interface Props {
@@ -48,7 +48,7 @@ export default function VariationPicker({ product }: Props) {
   const basePrice = effectivePriceBds(product);
   const price = basePrice + (chosenVariation?.priceDeltaBds ?? 0);
   const maxQty = attrKeys.length === 0 ? product.stockQty : (chosenVariation?.stockQty ?? 0);
-  const status = stockStatus(maxQty);
+  const status = stockStatus(maxQty, productThreshold(product));
   const fullySelected = attrKeys.length === 0 || chosenVariation !== undefined;
   const canAdd = fullySelected && maxQty > 0;
 

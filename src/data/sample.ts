@@ -54,10 +54,18 @@ function colourVariations(prefix: string, colours: string[], stock: number): Pro
   }));
 }
 
-function p(partial: Omit<Product, 'isSample' | 'createdAt' | 'hidden'> & { hidden?: boolean }): Product {
+function p(
+  partial: Omit<Product, 'isSample' | 'createdAt' | 'hidden' | 'archived' | 'lowStockThreshold'> & {
+    hidden?: boolean;
+    archived?: boolean;
+    lowStockThreshold?: number | null;
+  },
+): Product {
   return {
     isSample: true,
     hidden: false,
+    archived: false,
+    lowStockThreshold: null,
     createdAt: '2026-01-01T00:00:00Z',
     ...partial,
   };

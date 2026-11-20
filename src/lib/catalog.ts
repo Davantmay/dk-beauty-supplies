@@ -30,7 +30,9 @@ interface DbProduct {
   stock_qty: number;
   featured: boolean;
   hidden: boolean;
+  archived?: boolean;
   is_sample: boolean;
+  low_stock_threshold?: number | null;
   created_at: string;
   product_images: { url: string; sort_order: number }[] | null;
   product_variations:
@@ -50,7 +52,9 @@ function mapProduct(row: DbProduct): Product {
     stockQty: row.stock_qty,
     featured: row.featured,
     hidden: row.hidden,
+    archived: row.archived ?? false,
     isSample: row.is_sample,
+    lowStockThreshold: row.low_stock_threshold ?? null,
     createdAt: row.created_at,
     images: (row.product_images ?? []).sort((a, b) => a.sort_order - b.sort_order).map((i) => i.url),
     variations: (row.product_variations ?? []).map((v) => ({
@@ -112,6 +116,7 @@ export async function getCategories(): Promise<Category[]> {
     lastError = error.message;
     return [];
   }
+  lastError = null;
   if (!data) return [];
   return (data as DbCategory[]).map((c) => ({
     id: c.id,
@@ -132,7 +137,8 @@ export async function getProducts(query: ProductQuery = {}): Promise<Product[]> 
   let req = supabase
     .from('products')
     .select(`${PRODUCT_SELECT},categories!inner(slug)`)
-    .eq('hidden', false);
+    .eq('hidden', false)
+    .eq('archived', false);
   if (query.categorySlug) req = req.eq('categories.slug', query.categorySlug);
   if (query.featuredOnly) req = req.eq('featured', true);
   const { data, error } = await req;
@@ -140,6 +146,7 @@ export async function getProducts(query: ProductQuery = {}): Promise<Product[]> 
     lastError = error.message;
     return [];
   }
+  lastError = null;
   if (!data) return [];
   const products = (data as DbProduct[]).map(mapProduct);
   // Search/sort applied client-side: text search needs ilike on multiple
@@ -157,18 +164,21 @@ export async function getProduct(id: string): Promise<Product | null> {
     .select(PRODUCT_SELECT)
     .eq('id', id)
     .eq('hidden', false)
+    .eq('archived', false)
     .single();
   if (error) {
     // PGRST116 = no rows: a genuine 404, not a catalogue failure.
     if (error.code !== 'PGRST116') lastError = error.message;
+    else lastError = null;
     return null;
   }
+  lastError = null;
   if (!data) return null;
   return mapProduct(data as DbProduct);
 }
 
 function filterProducts(products: Product[], query: ProductQuery): Product[] {
-  let out = products.filter((p) => !p.hidden);
+  let out = products.filter((p) => !p.hidden && !p.archived);
   if (query.categorySlug) {
     const cat = sampleCategories.find((c) => c.slug === query.categorySlug);
     // For Supabase rows the slug filter already ran server-side; for the

@@ -30,8 +30,15 @@ const [pendingRes, todayRes, activeRes, stockRes] = await Promise.all([
     .select('total_bds')
     .in('status', ['confirmed', 'completed'])
     .gte('created_at', today.toISOString()),
-  supabase.from('products').select('id', { count: 'exact', head: true }).eq('hidden', false),
-  supabase.from('products').select('stock_qty, product_variations(stock_qty)'),
+  supabase
+    .from('products')
+    .select('id', { count: 'exact', head: true })
+    .eq('hidden', false)
+    .eq('archived', false),
+  supabase
+    .from('products')
+    .select('stock_qty, low_stock_threshold, product_variations(stock_qty)')
+    .eq('archived', false),
 ]);
 
 if (pendingRes.error || todayRes.error || activeRes.error || stockRes.error) {
@@ -52,7 +59,7 @@ if (pendingRes.error || todayRes.error || activeRes.error || stockRes.error) {
   lowStock = (stockRes.data ?? []).filter((p) => {
     const vars = p.product_variations as { stock_qty: number }[] | null;
     const qty = vars?.length ? vars.reduce((s, v) => s + v.stock_qty, 0) : p.stock_qty;
-    return qty <= LOW_STOCK_THRESHOLD;
+    return qty <= (p.low_stock_threshold ?? LOW_STOCK_THRESHOLD);
   }).length;
 }
 ---
@@ -86,7 +93,7 @@ if (pendingRes.error || todayRes.error || activeRes.error || stockRes.error) {
           >
             <p class="text-3xl font-bold text-red-600">{lowStock}</p>
             <p class="text-sm font-semibold mt-1">Low-Stock Products</p>
-            <p class="text-xs text-neutral-500">{LOW_STOCK_THRESHOLD} or fewer units</p>
+            <p class="text-xs text-neutral-500">At or below alert threshold</p>
           </a>
           <a
             href="/admin/products"

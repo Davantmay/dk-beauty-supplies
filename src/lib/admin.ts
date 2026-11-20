@@ -26,13 +26,14 @@ export function createSupabaseServer(ctx: CookieContext): SupabaseClient | null 
   if (!url || !anonKey) return null;
   return createServerClient(url, anonKey, {
     cookies: {
-      getAll() {
-        return ctx.cookies.getAll().map((c) => ({ name: c.name, value: c.value }));
+      get(name) {
+        return ctx.cookies.get(name)?.value;
       },
-      setAll(cookies) {
-        for (const { name, value, options } of cookies) {
-          ctx.cookies.set(name, value, { path: '/', ...options });
-        }
+      set(name, value, options) {
+        ctx.cookies.set(name, value, { path: '/', ...options });
+      },
+      remove(name, options) {
+        ctx.cookies.delete(name, { path: '/', ...options });
       },
     },
   });
@@ -71,8 +72,19 @@ export async function getAdminSession(ctx: CookieContext): Promise<AdminSession 
  * Guard for admin pages. Returns the AdminSession, or a Response the
  * page should return immediately (redirect to login / access denied).
  */
+/**
+ * Guard for /api/admin/* endpoints. Returns the AdminSession or null;
+ * endpoints must respond 401 when null. RLS on each table performs the
+ * second layer of authorisation with the user's own JWT.
+ */
+export async function requireAdminApi(
+  ctx: Pick<APIContext, 'cookies'>,
+): Promise<AdminSession | null> {
+  return getAdminSession(ctx);
+}
+
 export async function requireAdmin(
-  ctx: Pick<AstroGlobal, 'cookies' | 'redirect' | 'url'>,
+  ctx: Pick<AstroGlobal, 'cookies' | 'redirect' | 'url' | 'request'>,
 ): Promise<AdminSession | Response> {
   if (!adminConfigured()) return ctx.redirect('/admin/login');
 
@@ -84,7 +96,7 @@ export async function requireAdmin(
   } = await supabase.auth.getUser();
   if (!user) {
     // A stale sb-* cookie with no valid session = expired session.
-    const hadSession = ctx.cookies.getAll().some((c) => c.name.startsWith('sb-'));
+    const hadSession = (ctx.request.headers.get('cookie') ?? '').includes('sb-');
     return ctx.redirect(`/admin/login${hadSession ? '?expired=1' : ''}`);
   }
 

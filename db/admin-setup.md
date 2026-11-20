@@ -60,3 +60,15 @@ Supabase free projects **pause after ~7 days of inactivity**. When paused:
 
 Customer contact details live in `orders`. Periodically delete old
 fulfilled orders (see comment in `db/schema.sql`).
+
+## 6. Migrations
+
+Schema changes after the initial `db/schema.sql` live in `db/migrations/`
+as numbered files. Run each **once**, in order, in the SQL Editor:
+
+- `002_m6.sql` — M6 product/inventory management: `archived`,
+  `low_stock_threshold`, `product_costs`, `stock_adjustments`, and the
+  public `product-images` Storage bucket (admin-only writes).
+
+Product photos: uploaded from the admin UI to the `product-images`
+bucket, compressed client-side to ≤1400px before upload.

@@ -1,5 +1,5 @@
 ---
-import { effectivePriceBds, formatBds, productStockQty, stockStatus } from '../lib/types';
+import { effectivePriceBds, formatBds, productStockQty, productThreshold, stockStatus } from '../lib/types';
 import type { Product } from '../lib/types';
 import StockBadge from './StockBadge.astro';
 import AddToBasketButton from './AddToBasketButton';
@@ -10,7 +10,7 @@ interface Props {
 
 const { product: p } = Astro.props;
 const qty = productStockQty(p);
-const status = stockStatus(qty);
+const status = stockStatus(qty, productThreshold(p));
 const price = effectivePriceBds(p);
 const soldOut = status === 'out';
 ---

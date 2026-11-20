@@ -3,6 +3,7 @@ export const prerender = false;
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AdminLayout from '../../components/admin/AdminLayout.astro';
+import InventoryManager from '../../components/admin/InventoryManager';
 import { requireAdmin } from '../../lib/admin';
 
 const result = await requireAdmin(Astro);
@@ -11,9 +12,6 @@ if (result instanceof Response) return result;
 
 <BaseLayout title="Inventory — Store Admin">
   <AdminLayout title="Inventory" active="inventory">
-    <div class="bg-white rounded-2xl shadow-sm p-8 text-center">
-      <p class="font-semibold text-neutral-700">Coming soon</p>
-      <p class="text-sm text-neutral-500 mt-1">Stock and variation inventory management arrives in milestone M6.</p>
-    </div>
+    <InventoryManager client:load />
   </AdminLayout>
 </BaseLayout>

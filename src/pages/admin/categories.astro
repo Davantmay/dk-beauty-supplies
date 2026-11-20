@@ -1,0 +1,17 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminLayout from '../../components/admin/AdminLayout.astro';
+import CategoryManager from '../../components/admin/CategoryManager';
+import { requireAdmin } from '../../lib/admin';
+
+const result = await requireAdmin(Astro);
+if (result instanceof Response) return result;
+---
+
+<BaseLayout title="Categories — Store Admin">
+  <AdminLayout title="Categories" active="products">
+    <CategoryManager client:load />
+  </AdminLayout>
+</BaseLayout>

@@ -27,8 +27,14 @@ export interface Product {
   stockQty: number;
   featured: boolean;
   hidden: boolean;
+  /** Retired products — kept for order history, hidden everywhere public. */
+  archived: boolean;
   /** Sample catalogue data used before real inventory is loaded. */
   isSample: boolean;
+  /** Per-product low-stock threshold; null = store default. */
+  lowStockThreshold: number | null;
+  /** Admin-only cost price — never exposed publicly. */
+  costBds?: number | null;
   createdAt: string;
   images: string[];
   variations: ProductVariation[];
@@ -38,10 +44,14 @@ export type StockStatus = 'in' | 'low' | 'out';
 
 export const LOW_STOCK_THRESHOLD = 3;
 
-export function stockStatus(qty: number): StockStatus {
+export function stockStatus(qty: number, threshold = LOW_STOCK_THRESHOLD): StockStatus {
   if (qty <= 0) return 'out';
-  if (qty <= LOW_STOCK_THRESHOLD) return 'low';
+  if (qty <= threshold) return 'low';
   return 'in';
+}
+
+export function productThreshold(p: { lowStockThreshold: number | null }): number {
+  return p.lowStockThreshold ?? LOW_STOCK_THRESHOLD;
 }
 
 export function effectivePriceBds(p: { priceBds: number; salePriceBds: number | null }): number {
