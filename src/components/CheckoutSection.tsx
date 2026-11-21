@@ -20,15 +20,28 @@ const LAST_ORDER_KEY = 'pllastorder';
 const inputCls =
   'w-full rounded-xl border border-neutral-300 px-4 py-3 text-base outline-none focus:border-gold-500 bg-white';
 
+// crypto.randomUUID() needs a secure context — localhost qualifies but
+// http://<LAN-IP> doesn't. Fall back to a manual UUIDv4 so the server's
+// uuid client_ref column always receives a valid value.
+function uuid4(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  const rand =
+    typeof crypto !== 'undefined' && 'getRandomValues' in crypto
+      ? () => crypto.getRandomValues(new Uint8Array(1))[0]
+      : () => Math.floor(Math.random() * 256);
+  return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => {
+    const n = +c;
+    return (n ^ (rand() & (15 >> (n / 4)))).toString(16);
+  });
+}
+
 export default function CheckoutSection({ deliveryAreas }: Props) {
   const items = useBasket();
   const [open, setOpen] = useState(false);
   const [prepared, setPrepared] = useState<PreparedOrder | null>(null);
-  const [clientRef] = useState(() =>
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  );
+  const [clientRef] = useState(uuid4);
 
   const [fulfilment, setFulfilment] = useState<'collection' | 'delivery'>('collection');
   const [area, setArea] = useState('');

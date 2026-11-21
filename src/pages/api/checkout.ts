@@ -47,7 +47,7 @@ function bad(message: string) {
 
 export const POST: APIRoute = async ({ request }) => {
   // --- parse + basic limits -------------------------------------------
-  if ((request.headers.get('content-length') ?? '0') > '32768') {
+  if (Number(request.headers.get('content-length') ?? '0') > 32768) {
     return json({ error: 'payload_too_large' }, 413);
   }
   let body: CheckoutBody;
@@ -57,6 +57,17 @@ export const POST: APIRoute = async ({ request }) => {
     return bad('Invalid request.');
   }
   if (body.website) return bad('Invalid request.'); // honeypot
+
+  // clientRef must be a UUID when supplied — the column is uuid-typed.
+  const clientRef =
+    typeof body.clientRef === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.clientRef)
+      ? body.clientRef
+      : null;
+  if (body.clientRef != null && clientRef === null) {
+    console.warn('[checkout] rejected malformed clientRef');
+    return bad('Invalid request.');
+  }
 
   const notes = body.customer?.notes?.trim().slice(0, 500) ?? '';
   const fulfilment = body.fulfilment;
@@ -157,11 +168,13 @@ export const POST: APIRoute = async ({ request }) => {
 
   if (supabase) {
     // Idempotency: same browser clientRef returns the existing order.
-    const { data: existing } = await supabase
-      .from('orders')
-      .select('id')
-      .eq('client_ref', body.clientRef)
-      .maybeSingle();
+    const { data: existing } = clientRef
+      ? await supabase
+          .from('orders')
+          .select('id')
+          .eq('client_ref', clientRef)
+          .maybeSingle()
+      : { data: null };
     if (existing) {
       ref = existing.id;
       persisted = true;
@@ -169,7 +182,7 @@ export const POST: APIRoute = async ({ request }) => {
       ref = orderRef();
       const { error } = await supabase.from('orders').insert({
         id: ref,
-        client_ref: body.clientRef,
+        client_ref: clientRef,
         status: 'awaiting_confirmation',
         customer_name: null,
         customer_phone: null,
@@ -184,7 +197,18 @@ export const POST: APIRoute = async ({ request }) => {
         stock_deducted: false,
       });
       if (error) {
-        return json({ error: 'order_not_saved', message: 'Could not save your order.' }, 503);
+        // Safe diagnostics — Postgres code + message only, never payloads.
+        console.error(
+          `[checkout] order insert failed for ${ref}: ${error.code ?? '??'} ${error.message}`,
+        );
+        return json(
+          {
+            error: 'order_not_saved',
+            message:
+              'Could not save your order right now — your basket is unchanged. Please try again.',
+          },
+          503,
+        );
       }
       persisted = true;
     }
