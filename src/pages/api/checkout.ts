@@ -241,6 +241,7 @@ export const POST: APIRoute = async ({ request }) => {
     deliveryFeeBds: fulfilment === 'delivery' ? deliveryFeeBds : undefined,
     totalBds,
     message,
+    whatsappNumber,
     whatsappUrl: waMeUrl(whatsappNumber, message),
   });
 };

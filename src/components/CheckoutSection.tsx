@@ -10,12 +10,46 @@ interface Props {
 interface PreparedOrder {
   orderRef: string;
   persisted: boolean;
+  /** Digits-only WhatsApp destination — the URL is always regenerated. */
+  whatsappNumber: string;
   whatsappUrl: string;
   message: string;
   at: string;
 }
 
 const LAST_ORDER_KEY = 'pllastorder';
+
+const waUrl = (number: string, message: string) =>
+  `https://wa.me/${number.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+
+/** Restore a saved order, discarding it if the stored number is unusable
+ *  (e.g. an order saved before the placeholder fix). */
+function restorePrepared(): PreparedOrder | null {
+  try {
+    const raw = localStorage.getItem(LAST_ORDER_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    // New records carry whatsappNumber; older ones only have the URL.
+    const num =
+      String(o.whatsappNumber ?? '').replace(/\D/g, '') ||
+      String(o.whatsappUrl ?? '').match(/wa\.me\/(\d+)/)?.[1] ||
+      '';
+    if (num.length < 7 || !o.message) {
+      localStorage.removeItem(LAST_ORDER_KEY);
+      return null;
+    }
+    return {
+      orderRef: o.orderRef,
+      persisted: Boolean(o.persisted),
+      whatsappNumber: num,
+      whatsappUrl: waUrl(num, o.message),
+      message: o.message,
+      at: o.at,
+    };
+  } catch {
+    return null;
+  }
+}
 
 const inputCls =
   'w-full rounded-xl border border-neutral-300 px-4 py-3 text-base outline-none focus:border-gold-500 bg-white';
@@ -54,10 +88,8 @@ export default function CheckoutSection({ deliveryAreas }: Props) {
 
   // Restore a previously prepared order so the message can be reopened.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LAST_ORDER_KEY);
-      if (raw) setPrepared(JSON.parse(raw));
-    } catch {}
+    const saved = restorePrepared();
+    if (saved) setPrepared(saved);
   }, []);
 
   async function submit() {
@@ -142,16 +174,24 @@ export default function CheckoutSection({ deliveryAreas }: Props) {
         return;
       }
 
+      const num = String(data.whatsappNumber ?? '').replace(/\D/g, '');
+      if (num.length < 7) {
+        setError(
+          'Your order was saved, but the shop WhatsApp number is not configured — please call or message us directly.',
+        );
+        return;
+      }
       const order: PreparedOrder = {
         orderRef: data.orderRef,
         persisted: data.persisted,
-        whatsappUrl: data.whatsappUrl,
+        whatsappNumber: num,
+        whatsappUrl: waUrl(num, data.message),
         message: data.message,
         at: new Date().toISOString(),
       };
       localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
       setPrepared(order);
-      window.open(data.whatsappUrl, '_blank', 'noopener');
+      window.open(order.whatsappUrl, '_blank', 'noopener');
     } catch {
       setError('Connection problem — your basket is unchanged. Please try again.');
     } finally {
