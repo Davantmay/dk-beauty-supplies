@@ -81,7 +81,8 @@ insert into product_images (product_id,url,sort_order) values ('p19','/images/sa
 insert into products (id,name,brand,description,category_id,price_bds,sale_price_bds,stock_qty,featured,hidden,is_sample,created_at) values ('p20','Edge Styling Razor Comb (SAMPLE)','PL Sample Beauty','Sample product. Dual-edge styling razor comb. Placeholder description.','cat-other',5.5,null,22,false,false,true,'2026-01-01T00:00:00Z') on conflict (id) do nothing;
 insert into product_images (product_id,url,sort_order) values ('p20','/images/samples/p20.svg',0);
 
-insert into settings (key,value) values ('whatsapp_number', (select coalesce(nullif(current_setting('app.whatsapp_number', true),''),'1246XXXXXXX'))) on conflict (key) do nothing;
+-- Empty value = fall back to PUBLIC_WHATSAPP_NUMBER at runtime.
+insert into settings (key,value) values ('whatsapp_number', (select coalesce(nullif(current_setting('app.whatsapp_number', true),''),''))) on conflict (key) do nothing;
 insert into settings (key,value) values ('announcement','') on conflict (key) do nothing;
 -- Initial delivery areas: fees deliberately null = "To Be Confirmed"
 insert into delivery_areas (area,fee_bds,enabled,sort_order) values ('Christ Church',null,true,1);

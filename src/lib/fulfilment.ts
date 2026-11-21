@@ -67,8 +67,15 @@ export async function getCollectionWindows(): Promise<CollectionWindow[]> {
   }));
 }
 
-/** WhatsApp order number: DB setting → env → placeholder. Server-side only. */
+/** WhatsApp order number: DB setting → env → placeholder. Server-side only.
+ *  Values are normalised to digits; placeholders like '1246XXXXXXX'
+ *  (4 digits) are rejected so a seeded default can never beat a real
+ *  configured number. */
 export async function getWhatsAppNumber(): Promise<string> {
+  const normalize = (v: string | null | undefined): string | null => {
+    const digits = (v ?? '').replace(/\D/g, '');
+    return digits.length >= 7 ? digits : null;
+  };
   const supabase = getSupabase();
   if (supabase) {
     const { data } = await supabase
@@ -76,7 +83,8 @@ export async function getWhatsAppNumber(): Promise<string> {
       .select('value')
       .eq('key', 'whatsapp_number')
       .maybeSingle();
-    if (data?.value) return data.value;
+    const db = normalize(data?.value);
+    if (db) return db;
   }
-  return import.meta.env.PUBLIC_WHATSAPP_NUMBER || '1246XXXXXXX';
+  return normalize(import.meta.env.PUBLIC_WHATSAPP_NUMBER) ?? '1246XXXXXXX';
 }
