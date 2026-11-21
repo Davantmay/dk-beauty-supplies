@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { basket, useBasket, type BasketItem } from '../lib/basket';
 import type { DeliveryArea } from '../lib/fulfilment';
+import type { StoreSettings } from '../lib/settings';
 import { formatBds } from '../lib/types';
 
 interface Props {
   deliveryAreas: DeliveryArea[];
+  settings: StoreSettings;
 }
 
 interface PreparedOrder {
@@ -71,7 +73,9 @@ function uuid4(): string {
   });
 }
 
-export default function CheckoutSection({ deliveryAreas }: Props) {
+export default function CheckoutSection({ deliveryAreas, settings }: Props) {
+  const deliveryOn = settings.delivery_enabled !== 'false';
+  const businessName = settings.business_name || 'Parish Land Hair & Beauty';
   const items = useBasket();
   const [open, setOpen] = useState(false);
   const [prepared, setPrepared] = useState<PreparedOrder | null>(null);
@@ -222,7 +226,7 @@ export default function CheckoutSection({ deliveryAreas }: Props) {
           )}
           <p className="text-sm text-emerald-800 mt-2">
             <strong>
-              Your order is not confirmed until Parish Land Hair &amp; Beauty replies through
+              Your order is not confirmed until {businessName} replies through
               WhatsApp.
             </strong>{' '}
             Opening WhatsApp does not send your order — please press Send in the WhatsApp app.
@@ -293,17 +297,27 @@ export default function CheckoutSection({ deliveryAreas }: Props) {
               <button
                 key={value}
                 type="button"
+                disabled={value === 'delivery' && !deliveryOn}
                 onClick={() => setFulfilment(value)}
-                className={`rounded-xl border-2 px-4 py-3 font-semibold text-sm ${
+                className={`rounded-xl border-2 px-4 py-3 font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed ${
                   fulfilment === value
                     ? 'border-gold-500 bg-gold-400/10 text-charcoal-900'
                     : 'border-neutral-300 text-neutral-600'
                 }`}
               >
                 {label}
+                {value === 'delivery' && !deliveryOn && (
+                  <span className="block text-[10px] font-normal">Currently unavailable</span>
+                )}
               </button>
             ))}
           </div>
+
+          {fulfilment === 'collection' && settings.collection_instructions && (
+            <p className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+              {settings.collection_instructions}
+            </p>
+          )}
 
           {fulfilment === 'delivery' && (
             <div>
@@ -324,6 +338,9 @@ export default function CheckoutSection({ deliveryAreas }: Props) {
                   <option key={a.id} value={a.area} />
                 ))}
               </datalist>
+              {settings.delivery_note && (
+                <p className="mt-1 text-xs text-neutral-500">{settings.delivery_note}</p>
+              )}
             </div>
           )}
 

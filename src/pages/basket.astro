@@ -5,13 +5,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import BasketApp from '../components/BasketApp';
 import { getDeliveryAreas } from '../lib/fulfilment';
+import { getSettings } from '../lib/settings';
 
-const deliveryAreas = await getDeliveryAreas();
+const [deliveryAreas, storeSettings] = await Promise.all([
+  getDeliveryAreas(),
+  getSettings(),
+]);
 ---
 
 <BaseLayout title="Your Basket — Parish Land Hair & Beauty">
   <SiteHeader />
   <main class="flex-1 w-full">
-    <BasketApp client:load deliveryAreas={deliveryAreas} />
+    <BasketApp client:load deliveryAreas={deliveryAreas} settings={storeSettings} />
   </main>
 </BaseLayout>

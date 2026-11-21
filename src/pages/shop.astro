@@ -5,6 +5,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { catalogStatus, getCategories, getProducts, usingSampleData } from '../lib/catalog';
+import { getSettings } from '../lib/settings';
 import type { ProductSort } from '../lib/types';
 
 const url = new URL(Astro.request.url);
@@ -12,9 +13,10 @@ const q = url.searchParams.get('q')?.trim() ?? '';
 const cat = url.searchParams.get('cat') ?? '';
 const sort = (url.searchParams.get('sort') ?? 'newest') as ProductSort;
 
-const [categories, products] = await Promise.all([
+const [categories, products, storeSettings] = await Promise.all([
   getCategories(),
   getProducts({ q: q || undefined, categorySlug: cat || undefined, sort }),
+  getSettings(),
 ]);
 
 const activeCat = categories.find((c) => c.slug === cat);
@@ -46,6 +48,14 @@ const sortOptions: { value: ProductSort; label: string }[] = [
       <a href="/" class="hover:underline">Home</a> /
       <span class="text-neutral-800">{activeCat ? activeCat.name : 'Shop'}</span>
     </nav>
+
+    {
+      storeSettings.announcement && (
+        <p class="mb-4 rounded-xl bg-gold-400/15 border border-gold-500/40 text-charcoal-900 text-sm px-4 py-2.5 font-semibold">
+          {storeSettings.announcement}
+        </p>
+      )
+    }
 
     {
       usingSampleData() && (

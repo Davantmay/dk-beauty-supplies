@@ -4,6 +4,7 @@ import type { APIRoute } from 'astro';
 import { randomBytes } from 'node:crypto';
 import { catalogStatus, getProduct } from '../../lib/catalog';
 import { getDeliveryAreas, getWhatsAppNumber } from '../../lib/fulfilment';
+import { getSettings } from '../../lib/settings';
 import { getServiceSupabase } from '../../lib/supabase';
 import { effectivePriceBds } from '../../lib/types';
 import { buildOrderMessage, waMeUrl, type OrderLine } from '../../lib/whatsapp';
@@ -80,8 +81,12 @@ export const POST: APIRoute = async ({ request }) => {
 
   // --- delivery area: free text (neighbourhood/parish). If it matches a
   // configured area we attach that fee, otherwise "To Be Confirmed".
+  const storeSettings = await getSettings();
   let deliveryFeeBds: number | null = null;
   let deliveryArea: string | null = null;
+  if (fulfilment === 'delivery' && storeSettings.delivery_enabled === 'false') {
+    return bad('Delivery is currently unavailable — please choose collection.');
+  }
   if (fulfilment === 'delivery') {
     const raw = body.deliveryArea?.trim() ?? '';
     if (raw.length < 2 || raw.length > 160) {
@@ -147,7 +152,14 @@ export const POST: APIRoute = async ({ request }) => {
       });
       continue;
     }
-    lines.push({ name: p.name, variantLabel, qty, unitPriceBds: unit });
+    lines.push({
+      productId: p.id,
+      variationId: item.variationId ?? null,
+      name: p.name,
+      variantLabel,
+      qty,
+      unitPriceBds: unit,
+    });
     subtotalBds += qty * unit;
   }
 
@@ -230,6 +242,7 @@ export const POST: APIRoute = async ({ request }) => {
     subtotalBds,
     deliveryFeeBds: fulfilment === 'delivery' ? deliveryFeeBds : undefined,
     totalBds,
+    businessName: storeSettings.business_name,
   };
   const message = buildOrderMessage(details);
   const whatsappNumber = await getWhatsAppNumber();

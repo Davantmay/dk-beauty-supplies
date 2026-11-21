@@ -1,6 +1,8 @@
 import { formatBds } from './types';
 
 export interface OrderLine {
+  productId: string;
+  variationId?: string | null;
   name: string;
   variantLabel?: string | null;
   qty: number;
@@ -9,6 +11,8 @@ export interface OrderLine {
 
 export interface OrderDetails {
   orderRef: string;
+  /** Overrides BUSINESS_NAME in the message header/footer. */
+  businessName?: string;
   customerName?: string;
   customerPhone?: string;
   notes?: string;
@@ -26,8 +30,9 @@ export const BUSINESS_NAME = 'Parish Land Hair & Beauty';
 
 /** Deterministic WhatsApp order message — same inputs, same text. */
 export function buildOrderMessage(o: OrderDetails): string {
+  const biz = o.businessName?.trim() || BUSINESS_NAME;
   const lines: string[] = [
-    `NEW ORDER — ${BUSINESS_NAME}`,
+    `NEW ORDER — ${biz}`,
     `Order Ref: ${o.orderRef}`,
     `Status: Awaiting confirmation`,
     '',
@@ -59,7 +64,7 @@ export function buildOrderMessage(o: OrderDetails): string {
     );
   }
   lines.push(`Total: ${o.totalBds == null ? 'To Be Confirmed' : formatBds(o.totalBds)}`);
-  lines.push('', `— This order is not confirmed until ${BUSINESS_NAME} replies on WhatsApp.`);
+  lines.push('', `— This order is not confirmed until ${biz} replies on WhatsApp.`);
   return lines.join('\n');
 }
 

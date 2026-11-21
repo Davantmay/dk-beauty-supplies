@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { basket, basketSubtotalBds, useBasket, type BasketItem } from '../lib/basket';
 import { formatBds } from '../lib/types';
 import type { DeliveryArea } from '../lib/fulfilment';
+import type { StoreSettings } from '../lib/settings';
 import CheckoutSection from './CheckoutSection';
 
 interface Props {
   deliveryAreas: DeliveryArea[];
+  settings: StoreSettings;
 }
 
 interface RevalidatedLine {
@@ -73,7 +75,7 @@ async function revalidateBasket(): Promise<string[]> {
   return warnings;
 }
 
-export default function BasketApp({ deliveryAreas }: Props) {
+export default function BasketApp({ deliveryAreas, settings }: Props) {
   const items = useBasket();
   const [warnings, setWarnings] = useState<string[]>([]);
   const [checkFailed, setCheckFailed] = useState(false);
@@ -211,7 +213,7 @@ export default function BasketApp({ deliveryAreas }: Props) {
         </p>
       </div>
 
-      <CheckoutSection deliveryAreas={deliveryAreas} />
+      <CheckoutSection deliveryAreas={deliveryAreas} settings={settings} />
     </div>
   );
 }

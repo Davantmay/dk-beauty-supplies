@@ -12,24 +12,40 @@ const { supabase } = result;
 
 let statsError: string | null = null;
 let pending = 0;
+let pendingValue = 0;
 let todayConfirmed = 0;
 let todayConfirmedTotal = 0;
 let lowStock = 0;
 let activeProducts = 0;
 
-const today = new Date();
-today.setHours(0, 0, 0, 0);
+// "Today" in Barbados local time (UTC-4, no DST).
+const barbadosToday = new Date().toLocaleDateString('en-CA', {
+  timeZone: 'America/Barbados',
+});
+const todayStartUtc = new Date(`${barbadosToday}T00:00:00-04:00`).toISOString();
 
-const [pendingRes, todayRes, activeRes, stockRes] = await Promise.all([
+const SALE_STATUSES = [
+  'confirmed',
+  'partially_confirmed',
+  'ready_for_collection',
+  'out_for_delivery',
+  'completed',
+];
+
+const [pendingRes, pendingValRes, todayRes, activeRes, stockRes] = await Promise.all([
   supabase
     .from('orders')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'awaiting_confirmation'),
   supabase
     .from('orders')
-    .select('total_bds')
-    .in('status', ['confirmed', 'completed'])
-    .gte('created_at', today.toISOString()),
+    .select('subtotal_bds,total_bds')
+    .eq('status', 'awaiting_confirmation'),
+  supabase
+    .from('orders')
+    .select('sold_total_bds')
+    .in('status', SALE_STATUSES)
+    .gte('confirmed_at', todayStartUtc),
   supabase
     .from('products')
     .select('id', { count: 'exact', head: true })
@@ -41,18 +57,23 @@ const [pendingRes, todayRes, activeRes, stockRes] = await Promise.all([
     .eq('archived', false),
 ]);
 
-if (pendingRes.error || todayRes.error || activeRes.error || stockRes.error) {
+if (pendingRes.error || pendingValRes.error || todayRes.error || activeRes.error || stockRes.error) {
   statsError =
     pendingRes.error?.message ??
+    pendingValRes.error?.message ??
     todayRes.error?.message ??
     activeRes.error?.message ??
     stockRes.error?.message ??
     'Could not load dashboard data.';
 } else {
   pending = pendingRes.count ?? 0;
+  pendingValue = (pendingValRes.data ?? []).reduce(
+    (sum, o) => sum + Number(o.total_bds ?? o.subtotal_bds ?? 0),
+    0,
+  );
   todayConfirmed = todayRes.data?.length ?? 0;
   todayConfirmedTotal = (todayRes.data ?? []).reduce(
-    (sum, o) => sum + Number(o.total_bds ?? 0),
+    (sum, o) => sum + Number(o.sold_total_bds ?? 0),
     0,
   );
   activeProducts = activeRes.count ?? 0;
@@ -80,7 +101,7 @@ if (pendingRes.error || todayRes.error || activeRes.error || stockRes.error) {
           >
             <p class="text-3xl font-bold text-amber-600">{pending}</p>
             <p class="text-sm font-semibold mt-1">Pending Orders</p>
-            <p class="text-xs text-neutral-500">Awaiting confirmation</p>
+            <p class="text-xs text-neutral-500">{formatBds(pendingValue)} awaiting confirmation</p>
           </a>
           <div class="bg-white rounded-2xl shadow-sm p-4">
             <p class="text-3xl font-bold text-emerald-700">{formatBds(todayConfirmedTotal)}</p>
