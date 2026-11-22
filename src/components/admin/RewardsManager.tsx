@@ -56,6 +56,7 @@ export default function RewardsManager() {
   const [adjustNote, setAdjustNote] = useState('');
   const [editPhone, setEditPhone] = useState<Record<string, string>>({});
   const [ruleEdits, setRuleEdits] = useState<Record<string, string>>({});
+  const [mergeFor, setMergeFor] = useState<{ claimId: string; memberId: string } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -85,10 +86,13 @@ export default function RewardsManager() {
     });
     const data = await res.json().catch(() => ({}));
     if (data?.error) {
+      if (data.error === 'phone_in_use' && data.customer_id) {
+        setMergeFor({ claimId: String(body.customerId ?? ''), memberId: data.customer_id });
+        setErr('');
+        return false;
+      }
       setErr(
-        data.error === 'phone_in_use'
-          ? 'That phone number already belongs to another verified member.'
-          : data.error === 'invalid_phone'
+        data.error === 'invalid_phone'
             ? 'Enter a valid phone number.'
             : data.error === 'already_claimed' || data.error === 'already_linked'
               ? 'That order is already linked to a member.'
@@ -121,7 +125,9 @@ export default function RewardsManager() {
 
   const pending = customers.filter((c) => c.status === 'pending');
   const members = customers.filter((c) => c.status === 'verified');
-  const archived = customers.filter((c) => c.status === 'rejected' || c.status === 'withdrawn');
+  const archived = customers.filter(
+    (c) => c.status === 'rejected' || c.status === 'withdrawn' || c.status === 'merged',
+  );
 
   if (loading) return <p className="text-sm text-neutral-500 py-8">Loading rewards…</p>;
 
@@ -177,6 +183,39 @@ export default function RewardsManager() {
                   Reject
                 </button>
               </div>
+              {mergeFor?.claimId === c.id && (
+                <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                  <p className="text-sm text-amber-900">
+                    This number already belongs to verified member{' '}
+                    <b>
+                      {customers.find((m) => m.id === mergeFor.memberId)?.phone_e164 ?? '…'}
+                    </b>
+                    . Only link if the WhatsApp chat shows this is the same customer.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      className={BTN_PRIMARY}
+                      onClick={async () => {
+                        if (
+                          await act({
+                            action: 'verify',
+                            customerId: c.id,
+                            approve: true,
+                            existingCustomerId: mergeFor.memberId,
+                          })
+                        )
+                          setMergeFor(null);
+                      }}
+                    >
+                      Link to member{' '}
+                      {customers.find((m) => m.id === mergeFor.memberId)?.phone_e164 ?? ''}
+                    </button>
+                    <button className={BTN_SECONDARY} onClick={() => setMergeFor(null)}>
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>

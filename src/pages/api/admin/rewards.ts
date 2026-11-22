@@ -81,6 +81,8 @@ export const POST: APIRoute = async (ctx) => {
         p_customer_id: String(body.customerId ?? ''),
         p_approve: Boolean(body.approve),
         p_phone: body.phone == null ? null : String(body.phone),
+        p_existing_customer_id:
+          body.existingCustomerId == null ? null : String(body.existingCustomerId),
       });
     case 'adjust':
       return rpc('adjust_rewards_points', {

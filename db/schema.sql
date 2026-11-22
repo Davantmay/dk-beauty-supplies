@@ -613,7 +613,7 @@ create table if not exists rewards_customers (
   claimed_phone text,                  -- number the customer typed at claim time
   phone_e164 text,                     -- verified number; set only by an admin
   status text not null default 'pending'
-    check (status in ('pending','verified','rejected','withdrawn')),
+    check (status in ('pending','verified','rejected','merged','withdrawn')),
   consent_at timestamptz not null default now(),
   consent_version text,
   verified_by uuid references auth.users(id),
@@ -834,12 +834,16 @@ $func$;
 -- enforces verified-number uniqueness, links the order and awards points —
 -- all atomically.
 create or replace function verify_rewards_claim(
-  p_customer_id uuid, p_approve boolean, p_phone text default null
+  p_customer_id uuid,
+  p_approve boolean,
+  p_phone text default null,
+  p_existing_customer_id uuid default null
 ) returns jsonb
 language plpgsql set search_path = public
 as $func$
 declare
   c rewards_customers%rowtype;
+  m rewards_customers%rowtype;
   tok rewards_claim_tokens%rowtype;
   phone text;
   conflict_id uuid;
@@ -856,6 +860,39 @@ begin
     return jsonb_build_object('ok', true, 'status', 'rejected');
   end if;
 
+  -- ---- merge path: pending claim belongs to an existing verified member ----
+  if p_existing_customer_id is not null then
+    if p_existing_customer_id = c.id then
+      return jsonb_build_object('error', 'cannot_merge_self');
+    end if;
+    select * into m from rewards_customers
+      where id = p_existing_customer_id for update;
+    if not found or m.status <> 'verified' then
+      return jsonb_build_object('error', 'target_not_verified');
+    end if;
+
+    -- Locate the order this claim was submitted for.
+    select * into tok from rewards_claim_tokens
+      where used_by_customer = c.id and status = 'used'
+      order by used_at desc limit 1;
+
+    -- Link the order atomically; fails if already linked to anyone.
+    if tok.order_id is not null then
+      update orders set rewards_customer_id = m.id
+        where id = tok.order_id and rewards_customer_id is null;
+      if not found then
+        return jsonb_build_object('error', 'order_already_linked');
+      end if;
+    end if;
+
+    update rewards_customers set status = 'merged' where id = c.id;
+    if tok.order_id is not null then
+      perform award_order_points(tok.order_id, m.id);
+    end if;
+    return jsonb_build_object('ok', true, 'status', 'merged');
+  end if;
+
+  -- ---- standard path: verify as a brand-new member ----
   phone := normalize_phone(coalesce(p_phone, c.claimed_phone));
   if phone is null or length(phone) < 7 then
     return jsonb_build_object('error', 'invalid_phone');
@@ -1455,7 +1492,7 @@ revoke execute on function rewards_rule_num(text) from anon;
 revoke execute on function rewards_points_for(numeric) from anon;
 revoke execute on function award_order_points(text, uuid) from anon;
 revoke execute on function generate_claim_link(text) from anon;
-revoke execute on function verify_rewards_claim(uuid, boolean, text) from anon;
+revoke execute on function verify_rewards_claim(uuid, boolean, text, uuid) from anon;
 revoke execute on function link_order_to_rewards(text, uuid) from anon;
 revoke execute on function adjust_rewards_points(uuid, int, text) from anon;
 revoke execute on function create_view_link(uuid) from anon;

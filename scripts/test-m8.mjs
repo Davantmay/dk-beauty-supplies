@@ -199,6 +199,53 @@ try {
   r = await rpc('verify_rewards_claim', { p_customer_id: dup.id, p_approve: false }, adminJwt);
   check('duplicate claim rejected cleanly', r.body?.ok === true);
 
+  // -- returning-customer merge ----------------------------------------------
+  const balBefore = await balanceFor(cust.id);
+  await mkOrder('TEST-M8-ORDER5', 50, 1);
+  await rpc('confirm_order_sale', { p_order_id: 'TEST-M8-ORDER5', p_sold: [{ idx: 0, qty: 1 }] }, adminJwt);
+  r = await rpc('generate_claim_link', { p_order_id: 'TEST-M8-ORDER5' }, adminJwt);
+  await rpc('rewards_claim', { p_token: r.body.token, p_phone: '246 555 9876', p_consent_version: 'v1' }, ANON);
+  const ret = (await rest('rewards_customers?claimed_phone=eq.2465559876&status=eq.pending&select=id')).body?.[0];
+  ids.customers.push(ret.id);
+  check('returning claim created pending', !!ret?.id);
+
+  // Standard approve → phone_in_use (must NOT auto-merge)
+  r = await rpc('verify_rewards_claim', { p_customer_id: ret.id, p_approve: true }, adminJwt);
+  check('standard approve blocked by phone_in_use', r.body?.error === 'phone_in_use' && r.body?.customer_id === cust.id);
+
+  // Merge to an unverified target → rejected
+  r = await rpc('verify_rewards_claim', { p_customer_id: ret.id, p_approve: true, p_existing_customer_id: ret.id }, adminJwt);
+  check('cannot merge to self', r.body?.error === 'cannot_merge_self');
+
+  // Explicit merge to the existing member
+  r = await rpc('verify_rewards_claim', { p_customer_id: ret.id, p_approve: true, p_existing_customer_id: cust.id }, adminJwt);
+  check('merge to existing member', r.body?.ok === true && r.body?.status === 'merged');
+  const linked5 = (await rest('orders?id=eq.TEST-M8-ORDER5&select=rewards_customer_id')).body?.[0];
+  check('merged order linked to member', linked5?.rewards_customer_id === cust.id);
+  ledger = await ledgerFor(cust.id);
+  check('merge earned purchase points', ledger.find((l) => l.event_key === 'earn:TEST-M8-ORDER5')?.points === 50);
+  check('welcome still awarded exactly once', ledger.filter((l) => l.entry_type === 'welcome').length === 1);
+  check('balance integrity after merge', (await balanceFor(cust.id)) === balBefore + 50);
+
+  // Replay / concurrent-approval protection
+  r = await rpc('verify_rewards_claim', { p_customer_id: ret.id, p_approve: true, p_existing_customer_id: cust.id }, adminJwt);
+  check('repeated merge is a no-op', r.body?.error === 'bad_status');
+  check('merged claim preserved in history',
+    (await rest(`rewards_customers?id=eq.${ret.id}&select=status`)).body?.[0]?.status === 'merged');
+
+  // Merge must fail if the order was linked elsewhere in the meantime
+  await mkOrder('TEST-M8-ORDER6', 50, 1);
+  await rpc('confirm_order_sale', { p_order_id: 'TEST-M8-ORDER6', p_sold: [{ idx: 0, qty: 1 }] }, adminJwt);
+  r = await rpc('generate_claim_link', { p_order_id: 'TEST-M8-ORDER6' }, adminJwt);
+  await rpc('rewards_claim', { p_token: r.body.token, p_phone: '246 555 9876', p_consent_version: 'v1' }, ANON);
+  const claim6 = (await rest('rewards_customers?claimed_phone=eq.2465559876&status=eq.pending&select=id')).body?.[0];
+  ids.customers.push(claim6.id);
+  await rpc('link_order_to_rewards', { p_order_id: 'TEST-M8-ORDER6', p_customer_id: cust.id }, adminJwt);
+  r = await rpc('verify_rewards_claim', { p_customer_id: claim6.id, p_approve: true, p_existing_customer_id: cust.id }, adminJwt);
+  check('merge blocked when order already linked', r.body?.error === 'order_already_linked');
+  check('claim stays pending after failed merge',
+    (await rest(`rewards_customers?id=eq.${claim6.id}&select=status`)).body?.[0]?.status === 'pending');
+
   // -- RLS / anon safety -----------------------------------------------------
   r = await rest('rewards_customers?select=id', {}, ANON);
   check('anon cannot read rewards_customers', Array.isArray(r.body) && r.body.length === 0);
