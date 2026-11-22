@@ -16,33 +16,54 @@ const navItem = (href: string, active: boolean) =>
 ---
 
 <header class="bg-charcoal-900 text-white sticky top-0 z-40 border-b-2 border-gold-500/40">
-  <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-2">
-    <a href="/" class="flex items-center gap-2 min-w-0 mr-auto" aria-label="Parish Land Hair & Beauty — home">
+  <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center">
+    <a href="/" class="flex items-center min-w-0" aria-label="Parish Land Hair & Beauty — home">
       <img
         src="/brand/logo-wide.webp"
         alt="Parish Land Hair & Beauty"
         width="900"
         height="300"
-        class="h-11 w-auto shrink-0"
+        class="h-9 sm:h-11 w-auto shrink-0"
       />
     </a>
-    <a
-      href="/shop"
-      aria-label="Search products"
-      class="w-10 h-10 rounded-full bg-charcoal-700 hover:bg-charcoal-600 flex items-center justify-center"
-    >
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <circle cx="11" cy="11" r="7" />
-        <path stroke-linecap="round" d="M21 21l-4.3-4.3" />
-      </svg>
-    </a>
-    <BasketBadge client:load />
-    <MobileNav
-      client:load
-      categories={categories.map((c) => ({ slug: c.slug, name: c.name }))}
-      contactUrl={contactUrl}
-      currentPath={path}
-    />
+    <div class="ml-auto flex items-center gap-1 sm:gap-2">
+      <a
+        href="/"
+        aria-label="Home"
+        aria-current={path === '/' ? 'page' : undefined}
+        class={`md:hidden w-10 h-10 rounded-full flex items-center justify-center ${
+          path === '/'
+            ? 'bg-gold-500/20 text-gold-300'
+            : 'bg-charcoal-700 hover:bg-charcoal-600'
+        }`}
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 10.5L12 3l9 7.5M5 9.5V21h5v-6h4v6h5V9.5"
+          />
+        </svg>
+      </a>
+      <a
+        href="/shop"
+        aria-label="Search"
+        class="w-10 h-10 rounded-full bg-charcoal-700 hover:bg-charcoal-600 flex items-center justify-center"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path stroke-linecap="round" d="M21 21l-4.3-4.3" />
+        </svg>
+      </a>
+      <BasketBadge client:load />
+      <MobileNav
+        client:load
+        categories={categories.map((c) => ({ slug: c.slug, name: c.name }))}
+        contactUrl={contactUrl}
+        currentPath={path}
+        activeCat={Astro.url.searchParams.get('cat')}
+      />
+    </div>
   </div>
 
   <!-- Desktop navigation -->

@@ -6,7 +6,7 @@ export default function BasketBadge() {
   return (
     <a
       href="/basket"
-      className="ml-auto w-10 h-10 rounded-full bg-charcoal-700 hover:bg-charcoal-600 flex items-center justify-center relative"
+      className="w-10 h-10 rounded-full bg-charcoal-700 hover:bg-charcoal-600 flex items-center justify-center relative"
       aria-label={`Shopping basket, ${count} item${count === 1 ? '' : 's'}`}
     >
       <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

@@ -4,13 +4,15 @@ interface Props {
   categories: { slug: string; name: string }[];
   contactUrl: string;
   currentPath: string;
+  activeCat?: string | null;
 }
 
 const LINK =
   'block rounded-lg px-4 py-3 text-base font-semibold text-neutral-100 hover:bg-charcoal-700 hover:text-gold-300';
+const LINK_ACTIVE = ' bg-charcoal-700 text-gold-300 border-l-2 border-gold-400';
 
 /** Mobile hamburger + slide-in drawer. Closes on backdrop, Esc and nav. */
-export default function MobileNav({ categories, contactUrl, currentPath }: Props) {
+export default function MobileNav({ categories, contactUrl, currentPath, activeCat }: Props) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -27,7 +29,8 @@ export default function MobileNav({ categories, contactUrl, currentPath }: Props
     };
   }, [open]);
 
-  const active = (href: string) => (currentPath === href ? ' text-gold-400' : '');
+  const isActive = (href: string) => currentPath === href;
+  const active = (href: string) => (isActive(href) ? LINK_ACTIVE : '');
 
   return (
     <div className="md:hidden">
@@ -74,22 +77,40 @@ export default function MobileNav({ categories, contactUrl, currentPath }: Props
               </svg>
             </button>
 
-            <a href="/" className={LINK + active('/')} onClick={() => setOpen(false)}>Home</a>
-            <a href="/shop" className={LINK + active('/shop')} onClick={() => setOpen(false)}>Shop</a>
+            <a
+              href="/"
+              className={LINK + active('/')}
+              aria-current={isActive('/') ? 'page' : undefined}
+              onClick={() => setOpen(false)}
+            >
+              Home
+            </a>
+            <a
+              href="/shop"
+              className={LINK + active('/shop')}
+              aria-current={isActive('/shop') && !activeCat ? 'page' : undefined}
+              onClick={() => setOpen(false)}
+            >
+              Shop
+            </a>
 
             <p className="mt-4 px-4 text-xs font-bold uppercase tracking-wider text-neutral-500">
               Categories
             </p>
-            {categories.map((c) => (
-              <a
-                key={c.slug}
-                href={`/shop?cat=${c.slug}`}
-                className={LINK}
-                onClick={() => setOpen(false)}
-              >
-                {c.name}
-              </a>
-            ))}
+            {categories.map((c) => {
+              const catActive = currentPath === '/shop' && activeCat === c.slug;
+              return (
+                <a
+                  key={c.slug}
+                  href={`/shop?cat=${c.slug}`}
+                  className={LINK + (catActive ? LINK_ACTIVE : '')}
+                  aria-current={catActive ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {c.name}
+                </a>
+              );
+            })}
 
             <p className="mt-4 px-4 text-xs font-bold uppercase tracking-wider text-neutral-500">
               Store
