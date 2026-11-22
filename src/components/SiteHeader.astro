@@ -1,6 +1,5 @@
 ---
 import BasketBadge from './BasketBadge';
-import LogoMark from './LogoMark.astro';
 import MobileNav from './MobileNav';
 import { getCategories } from '../lib/catalog';
 import { getWhatsAppNumber } from '../lib/fulfilment';
@@ -18,16 +17,14 @@ const navItem = (href: string, active: boolean) =>
 
 <header class="bg-charcoal-900 text-white sticky top-0 z-40 border-b-2 border-gold-500/40">
   <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-2">
-    <a href="/" class="flex items-center gap-2 min-w-0 mr-auto">
-      <LogoMark class="w-9 h-9 shrink-0" />
-      <span class="leading-tight min-w-0">
-        <span class="block font-bold text-gold-400 truncate">
-          Parish Land <span class="font-semibold">Hair &amp; Beauty</span>
-        </span>
-        <span class="hidden sm:block text-[11px] text-neutral-400 truncate">
-          Hair Care • Grooming • Beauty Essentials
-        </span>
-      </span>
+    <a href="/" class="flex items-center gap-2 min-w-0 mr-auto" aria-label="Parish Land Hair & Beauty — home">
+      <img
+        src="/brand/logo-wide.webp"
+        alt="Parish Land Hair & Beauty"
+        width="900"
+        height="300"
+        class="h-11 w-auto shrink-0"
+      />
     </a>
     <a
       href="/shop"
