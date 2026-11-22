@@ -40,6 +40,22 @@ export const PATCH: APIRoute = async (ctx) => {
       patch[k] = patch[k] == null ? null : Math.max(0, Math.floor(Number(patch[k])));
   }
 
+  // A sale price must stay below the regular price — check both directions
+  // (sale set against the stored price, or price lowered below a stored sale).
+  if ('sale_price_bds' in patch || 'price_bds' in patch) {
+    const { data: cur } = await session.supabase
+      .from('products')
+      .select('price_bds,sale_price_bds')
+      .eq('id', ctx.params.id!)
+      .single();
+    const price = 'price_bds' in patch ? (patch.price_bds as number) : Number(cur?.price_bds);
+    const sale =
+      'sale_price_bds' in patch ? (patch.sale_price_bds as number | null) : cur?.sale_price_bds;
+    if (sale != null && Number.isFinite(price) && Number(sale) >= Number(price)) {
+      return json({ error: 'sale price must be lower than the regular price' }, 400);
+    }
+  }
+
   const { error } = await session.supabase
     .from('products')
     .update(patch)

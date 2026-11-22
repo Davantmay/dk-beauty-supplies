@@ -231,6 +231,10 @@ export default function CheckoutSection({ deliveryAreas, settings }: Props) {
             </strong>{' '}
             Opening WhatsApp does not send your order — please press Send in the WhatsApp app.
           </p>
+          <p className="mt-2 text-xs text-emerald-800">
+            Earn Beauty Points on eligible purchases. Ask us how to join. No account
+            required to shop.
+          </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 mt-4">
           <a

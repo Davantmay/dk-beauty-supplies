@@ -27,6 +27,14 @@ export const POST: APIRoute = async (ctx) => {
   if (!body?.name || !body?.category_id) return json({ error: 'name and category required' }, 400);
   const price = Number(body.price_bds);
   if (!Number.isFinite(price) || price < 0) return json({ error: 'invalid price' }, 400);
+  const sale =
+    body.sale_price_bds == null || body.sale_price_bds === ''
+      ? null
+      : Number(body.sale_price_bds);
+  if (sale != null && (!Number.isFinite(sale) || sale < 0))
+    return json({ error: 'invalid sale price' }, 400);
+  if (sale != null && sale >= price)
+    return json({ error: 'sale price must be lower than the regular price' }, 400);
 
   const id = `p_${crypto.randomUUID().slice(0, 8)}`;
   const { error } = await session.supabase.from('products').insert({
@@ -36,10 +44,7 @@ export const POST: APIRoute = async (ctx) => {
     description: body.description ? String(body.description).slice(0, 2000) : null,
     category_id: String(body.category_id),
     price_bds: price,
-    sale_price_bds:
-      body.sale_price_bds == null || body.sale_price_bds === ''
-        ? null
-        : Number(body.sale_price_bds),
+    sale_price_bds: sale,
     stock_qty: Math.max(0, Math.floor(Number(body.stock_qty) || 0)),
     featured: Boolean(body.featured),
     hidden: Boolean(body.hidden),

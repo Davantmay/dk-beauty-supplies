@@ -36,6 +36,7 @@ interface DbOrder {
   total_bds: number | null;
   sold_items: SoldLine[] | null;
   sold_total_bds: number | null;
+  rewards_customer_id: string | null;
   confirmed_at: string | null;
   cancelled_at: string | null;
   cancel_reason: string | null;
@@ -196,6 +197,10 @@ function OrderDetail({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [editing, setEditing] = useState(false);
+  const [claimUrl, setClaimUrl] = useState('');
+  const [members, setMembers] = useState<{ id: string; phone_e164: string | null }[] | null>(null);
+  const [linkSel, setLinkSel] = useState('');
+  const [linkedPhone, setLinkedPhone] = useState('');
 
   useEffect(() => {
     fetch(`/api/admin/orders/${order.id}`)
@@ -250,6 +255,51 @@ function OrderDetail({
   const soldPayload = () => ({
     sold: order.items.map((_, i) => ({ idx: i, qty: sold[i] })),
   });
+
+  const loadMembers = async () => {
+    if (members) return;
+    const res = await fetch('/api/admin/rewards');
+    const data = await res.json().catch(() => ({}));
+    const list = (data.customers ?? []).filter(
+      (c: { status: string }) => c.status === 'verified',
+    );
+    setMembers(list);
+    const linked = list.find(
+      (c: { id: string }) => c.id === order.rewards_customer_id,
+    );
+    if (linked?.phone_e164) setLinkedPhone(linked.phone_e164);
+  };
+
+  useEffect(() => {
+    if (order.rewards_customer_id) loadMembers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order.rewards_customer_id]);
+
+  const rewardsAct = async (body: Record<string, unknown>) => {
+    setBusy(true);
+    setMsg('');
+    setClaimUrl('');
+    const res = await fetch('/api/admin/rewards', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (data?.error) {
+      setMsg(data.error === 'already_linked' ? 'This order is already linked.' : `Error: ${data.error}`);
+      return;
+    }
+    if (data?.url) {
+      setClaimUrl(data.url);
+      try {
+        await navigator.clipboard.writeText(data.url);
+      } catch {
+        /* clipboard unavailable — URL stays visible for manual copy */
+      }
+    }
+    await onChanged();
+  };
 
   return (
     <div className="space-y-4">
@@ -323,6 +373,57 @@ function OrderDetail({
       </div>
 
       {msg && <p className="rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5">{msg}</p>}
+
+      {/* Rewards */}
+      {order.sold_items != null && (
+        <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+          <h3 className="font-semibold">Rewards</h3>
+          {order.rewards_customer_id ? (
+            <p className="text-sm text-neutral-600">
+              Linked to member <b>{linkedPhone || '…'}</b> — points earned automatically.
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className={BTN_SECONDARY}
+                  disabled={busy || isTerminal}
+                  onClick={() => rewardsAct({ action: 'claim_link', orderId: order.id })}
+                >
+                  Create claim link
+                </button>
+              </div>
+              {claimUrl && (
+                <p className="break-all rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                  {claimUrl} — send this to the customer on WhatsApp.
+                </p>
+              )}
+              <div className="flex gap-2">
+                <select
+                  className={`${INPUT} flex-1`}
+                  value={linkSel}
+                  onFocus={loadMembers}
+                  onChange={(e) => setLinkSel(e.target.value)}
+                >
+                  <option value="">Link to existing member…</option>
+                  {(members ?? []).map((m) => (
+                    <option key={m.id} value={m.id}>{m.phone_e164}</option>
+                  ))}
+                </select>
+                <button
+                  className={BTN_SECONDARY}
+                  disabled={busy || !linkSel || isTerminal}
+                  onClick={() =>
+                    rewardsAct({ action: 'link', orderId: order.id, customerId: linkSel })
+                  }
+                >
+                  Link
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Actions */}
       {isAwaiting && !editing && (

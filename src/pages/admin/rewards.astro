@@ -1,0 +1,17 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminLayout from '../../components/admin/AdminLayout.astro';
+import RewardsManager from '../../components/admin/RewardsManager';
+import { requireAdmin } from '../../lib/admin';
+
+const result = await requireAdmin(Astro);
+if (result instanceof Response) return result;
+---
+
+<BaseLayout title="Rewards — Store Admin">
+  <AdminLayout title="Beauty Rewards" active="rewards">
+    <RewardsManager client:load />
+  </AdminLayout>
+</BaseLayout>

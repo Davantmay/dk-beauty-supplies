@@ -297,6 +297,9 @@ function ProductForm({
           <div>
             <label className={LABEL} htmlFor="pf-sale">Sale price</label>
             <input id="pf-sale" className={INPUT} type="number" min="0" step="0.01" value={form.sale_price_bds} onChange={(e) => set('sale_price_bds', e.target.value)} />
+            {form.sale_price_bds !== '' && Number(form.sale_price_bds) >= Number(form.price_bds || 0) && (
+              <p className="mt-1 text-xs text-red-600">Sale price must be lower than the regular price.</p>
+            )}
           </div>
           <div>
             <label className={LABEL} htmlFor="pf-cost">Cost BDS$</label>

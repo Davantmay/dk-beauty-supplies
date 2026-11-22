@@ -1,7 +1,7 @@
 ---
 interface Props {
   title: string;
-  active: 'dashboard' | 'products' | 'inventory' | 'orders' | 'delivery' | 'settings';
+  active: 'dashboard' | 'products' | 'inventory' | 'orders' | 'rewards' | 'delivery' | 'settings';
 }
 
 const { title, active } = Astro.props;
@@ -11,6 +11,7 @@ const nav = [
   { key: 'products', label: 'Products', href: '/admin/products' },
   { key: 'inventory', label: 'Inventory', href: '/admin/inventory' },
   { key: 'orders', label: 'Orders', href: '/admin/orders' },
+  { key: 'rewards', label: 'Rewards', href: '/admin/rewards' },
   { key: 'delivery', label: 'Delivery & Collection', href: '/admin/delivery' },
   { key: 'settings', label: 'Store Settings', href: '/admin/settings' },
 ] as const;
