@@ -8,14 +8,35 @@ interface Props {
 
 const { qty, status = stockStatus(qty) } = Astro.props;
 
-const styles: Record<StockStatus, { label: string; cls: string }> = {
-  in: { label: 'In Stock', cls: 'bg-emerald-100 text-emerald-800' },
-  low: { label: 'Low Stock', cls: 'bg-amber-100 text-amber-800' },
-  out: { label: 'Sold Out', cls: 'bg-neutral-200 text-neutral-500' },
+const styles: Record<StockStatus, { label: string; cls: string; icon: 'check' | 'warn' | 'x' }> = {
+  in: { label: 'In Stock', cls: 'text-emerald-600', icon: 'check' },
+  low: { label: 'Low Stock', cls: 'text-amber-600', icon: 'warn' },
+  out: { label: 'Sold Out', cls: 'text-neutral-400', icon: 'x' },
 };
 const s = styles[status];
 ---
 
-<span class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}
-  >{s.label}</span
->
+<span class={`inline-flex items-center gap-1 text-[11px] font-bold ${s.cls}`}>
+  {
+    s.icon === 'check' && (
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    )
+  }
+  {
+    s.icon === 'warn' && (
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v5m0 3h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+      </svg>
+    )
+  }
+  {
+    s.icon === 'x' && (
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    )
+  }
+  {s.label}
+</span>
