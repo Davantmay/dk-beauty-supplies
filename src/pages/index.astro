@@ -4,6 +4,7 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ProductCard from '../components/ProductCard.astro';
+import TrustStrip from '../components/TrustStrip.astro';
 import { catalogStatus, getCategories, getProducts, usingSampleData } from '../lib/catalog';
 
 const [categories, featured, arrivals] = await Promise.all([
@@ -38,8 +39,10 @@ const catalogueDown = catalogStatus() === 'error' || catalogStatus() === 'unconf
       </div>
     </section>
 
+    <TrustStrip />
+
     <!-- Search -->
-    <section class="max-w-6xl mx-auto px-4 -mt-6">
+    <section class="max-w-6xl mx-auto px-4 mt-6">
       <form action="/shop" method="get" class="bg-white rounded-2xl shadow-lg flex overflow-hidden">
         <input
           type="search"
@@ -141,7 +144,7 @@ const catalogueDown = catalogStatus() === 'error' || catalogStatus() === 'unconf
     </section>
   </main>
 
-  <footer class="bg-charcoal-900 text-neutral-300 mt-0">
+  <footer id="about" class="bg-charcoal-900 text-neutral-300 mt-0">
     <div class="max-w-6xl mx-auto px-4 py-8 text-center text-sm">
       <p class="text-white font-semibold">Parish Land Hair &amp; Beauty</p>
       <p class="mt-1">Barbados • Orders via WhatsApp • Prices in BDS$</p>
