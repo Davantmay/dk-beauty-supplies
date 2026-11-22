@@ -19,6 +19,8 @@ export const GET: APIRoute = async (ctx) => {
 
   const status = u.get('status');
   if (status) q = q.eq('status', status);
+  if (u.get('archived') === '1') q = q.not('archived_at', 'is', null);
+  else q = q.is('archived_at', null);
   const fulfilment = u.get('fulfilment');
   if (fulfilment === 'collection' || fulfilment === 'delivery') q = q.eq('fulfilment', fulfilment);
   const ref = u.get('q')?.trim();

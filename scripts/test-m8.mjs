@@ -246,6 +246,40 @@ try {
   check('claim stays pending after failed merge',
     (await rest(`rewards_customers?id=eq.${claim6.id}&select=status`)).body?.[0]?.status === 'pending');
 
+  // -- order archiving ---------------------------------------------------------
+  await mkOrder('TEST-M8-ORDER7', 50, 1);
+  r = await rpc('set_order_archived', { p_order_id: 'TEST-M8-ORDER7', p_archived: true }, adminJwt);
+  check('pending order cannot be archived', r.body?.error === 'bad_status');
+  r = await rpc('set_order_archived', { p_order_id: 'TEST-M8-ORDER2', p_archived: true }, adminJwt);
+  check('active order cannot be archived', r.body?.error === 'bad_status');
+
+  const fin1 = (await rest('orders?id=eq.TEST-M8-ORDER1&select=sold_total_bds,status')).body?.[0];
+  r = await rpc('set_order_archived', { p_order_id: 'TEST-M8-ORDER1', p_archived: true }, adminJwt);
+  check('terminal order archived', r.body?.ok === true);
+  r = await rpc('set_order_archived', { p_order_id: 'TEST-M8-ORDER1', p_archived: true }, adminJwt);
+  check('double archive is a no-op', r.body?.ok === true);
+  const arch = (await rest('orders?id=eq.TEST-M8-ORDER1&select=archived_at,archived_by')).body?.[0];
+  check('archived_at + archived_by recorded', !!arch?.archived_at && arch?.archived_by === cu.id);
+  const fin2 = (await rest('orders?id=eq.TEST-M8-ORDER1&select=sold_total_bds,status')).body?.[0];
+  check('archive leaves sale + status untouched',
+    fin2?.sold_total_bds === fin1?.sold_total_bds && fin2?.status === fin1?.status);
+  check('archive event recorded',
+    (await rest("order_events?order_id=eq.TEST-M8-ORDER1&event=eq.archived&select=id")).body?.length === 1);
+  check('default list excludes archived',
+    (await rest('orders?archived_at=is.null&select=id')).body?.every((o) => o.id !== 'TEST-M8-ORDER1'));
+  check('archived filter finds it',
+    (await rest('orders?archived_at=not.is.null&select=id')).body?.some((o) => o.id === 'TEST-M8-ORDER1'));
+
+  r = await rpc('set_order_archived', { p_order_id: 'TEST-M8-ORDER1', p_archived: false }, adminJwt);
+  check('order restored', r.body?.ok === true);
+  check('restore event recorded',
+    (await rest("order_events?order_id=eq.TEST-M8-ORDER1&event=eq.restored&select=id")).body?.length === 1);
+  r = await rpc('set_order_archived', { p_order_id: 'TEST-M8-ORDER1', p_archived: true }, adminJwt);
+  check('re-archive works', r.body?.ok === true);
+
+  r = await rpc('set_order_archived', { p_order_id: 'TEST-M8-ORDER1', p_archived: true }, ANON);
+  check('anon cannot archive', r.status >= 400 || r.body?.error);
+
   // -- RLS / anon safety -----------------------------------------------------
   r = await rest('rewards_customers?select=id', {}, ANON);
   check('anon cannot read rewards_customers', Array.isArray(r.body) && r.body.length === 0);

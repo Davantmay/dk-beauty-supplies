@@ -78,6 +78,16 @@ export const POST: APIRoute = async (ctx) => {
     return json(data);
   }
 
+  if (body?.action === 'archive' || body?.action === 'restore') {
+    const { data, error } = await session.supabase.rpc('set_order_archived', {
+      p_order_id: orderId,
+      p_archived: body.action === 'archive',
+    });
+    if (error) return json({ error: 'failed', message: error.message }, 409);
+    if (data?.error) return json(data, data.error === 'not_found' ? 404 : 409);
+    return json(data);
+  }
+
   if (body?.action === 'status') {
     const next = String(body.status ?? '');
     if (CANCEL_STATES.has(next)) {

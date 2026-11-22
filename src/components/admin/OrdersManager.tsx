@@ -37,6 +37,7 @@ interface DbOrder {
   sold_items: SoldLine[] | null;
   sold_total_bds: number | null;
   rewards_customer_id: string | null;
+  archived_at: string | null;
   confirmed_at: string | null;
   cancelled_at: string | null;
   cancel_reason: string | null;
@@ -58,6 +59,8 @@ const STATUS_LABEL: Record<string, string> = {
   completed: 'Completed',
   cancelled: 'Cancelled',
   not_collected: 'Not collected',
+  archived: 'Archived',
+  restored: 'Restored',
 };
 const STATUS_CLS: Record<string, string> = {
   awaiting_confirmation: 'bg-amber-100 text-amber-800',
@@ -84,7 +87,8 @@ export default function OrdersManager() {
   const reload = useCallback(async () => {
     const sp = new URLSearchParams();
     if (q.trim()) sp.set('q', q.trim());
-    if (status) sp.set('status', status);
+    if (status === '__archived') sp.set('archived', '1');
+    else if (status) sp.set('status', status);
     if (fulfilment) sp.set('fulfilment', fulfilment);
     const res = await fetch(`/api/admin/orders?${sp}`);
     if (!res.ok) {
@@ -132,6 +136,7 @@ export default function OrdersManager() {
           {Object.entries(STATUS_LABEL).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
+          <option value="__archived">Archived</option>
         </select>
         <select className={INPUT} value={fulfilment} onChange={(e) => setFulfilment(e.target.value)}>
           <option value="">All fulfilment</option>
@@ -312,6 +317,9 @@ function OrderDetail({
           <span className={`${CHIP} ${order.fulfilment === 'delivery' ? 'bg-blue-50 text-blue-700' : 'bg-neutral-100 text-neutral-600'}`}>
             {order.fulfilment === 'delivery' ? `Delivery — ${order.delivery_area ?? ''}` : 'Collection'}
           </span>
+          {order.archived_at && (
+            <span className={`${CHIP} bg-neutral-200 text-neutral-600`}>Archived</span>
+          )}
         </div>
         <p className="text-sm text-neutral-500">Placed {fmtDate(order.created_at)}</p>
         {order.notes && <p className="text-sm rounded-lg bg-neutral-50 p-2">Note: {order.notes}</p>}
@@ -488,6 +496,28 @@ function OrderDetail({
         </div>
       )}
 
+      {isTerminal && !order.archived_at && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            className="rounded-full px-4 py-2 text-sm font-semibold text-neutral-500 hover:bg-neutral-100"
+            disabled={busy}
+            onClick={() => post({ action: 'archive' })}
+          >
+            Archive Order
+          </button>
+        </div>
+      )}
+      {order.archived_at && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            className="rounded-full px-4 py-2 text-sm font-semibold text-gold-600 hover:bg-gold-50"
+            disabled={busy}
+            onClick={() => post({ action: 'restore' })}
+          >
+            Restore Order
+          </button>
+        </div>
+      )}
       {!isTerminal && (
         <div className="flex flex-wrap gap-2">
           <button
