@@ -5,7 +5,8 @@ import { formatBds } from '../lib/types';
 export default function StickyBasketBar() {
   const items = useBasket();
   const count = basketCount(items);
-  if (count === 0) return null;
+  // Hidden on the basket page itself — the bar only exists to reach it.
+  if (count === 0 || window.location.pathname === '/basket') return null;
   const subtotal = basketSubtotalBds(items);
 
   return (

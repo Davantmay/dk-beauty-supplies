@@ -161,22 +161,22 @@ export default function BasketApp({ deliveryAreas, settings }: Props) {
               <p className="text-sm font-bold mt-1">{formatBds(item.unitPriceBds)}</p>
 
               <div className="flex items-center justify-between mt-2 flex-wrap gap-2">
-                <div className="flex items-center rounded-full border border-neutral-300">
+                <div className="flex items-center rounded-full bg-charcoal-900 text-white overflow-hidden">
                   <button
                     type="button"
                     aria-label="Decrease quantity"
                     onClick={() => basket.setQty(item.key, item.qty - 1)}
-                    className="w-9 h-9 flex items-center justify-center text-lg font-bold text-neutral-600"
+                    className="w-10 h-9 flex items-center justify-center text-lg font-bold text-gold-400 hover:bg-charcoal-700 transition-colors"
                   >
                     −
                   </button>
-                  <span className="w-7 text-center font-semibold text-sm">{item.qty}</span>
+                  <span className="w-7 text-center font-bold text-sm tabular-nums">{item.qty}</span>
                   <button
                     type="button"
                     aria-label="Increase quantity"
                     onClick={() => basket.setQty(item.key, item.qty + 1)}
                     disabled={item.qty >= item.maxQty}
-                    className="w-9 h-9 flex items-center justify-center text-lg font-bold text-neutral-600 disabled:opacity-30"
+                    className="w-10 h-9 flex items-center justify-center text-lg font-bold text-gold-400 hover:bg-charcoal-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     +
                   </button>
