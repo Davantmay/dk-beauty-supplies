@@ -66,7 +66,7 @@ export function productStockQty(p: Product): number {
 }
 
 export function formatBds(amount: number): string {
-  return `BDS$${amount.toFixed(2)}`;
+  return `BDS $${amount.toFixed(2)}`;
 }
 
 export type ProductSort = 'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest';

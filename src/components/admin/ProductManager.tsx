@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatBds } from '../../lib/types';
 
 const LOW = 3;
 const INPUT =
@@ -159,9 +160,9 @@ export default function ProductManager() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-neutral-900">{p.name}</p>
                 <p className="text-sm text-neutral-500">
-                  BDS${Number(p.sale_price_bds ?? p.price_bds).toFixed(2)}
+                  {formatBds(Number(p.sale_price_bds ?? p.price_bds))}
                   {p.sale_price_bds != null && (
-                    <s className="ml-1 text-neutral-400">BDS${Number(p.price_bds).toFixed(2)}</s>
+                    <s className="ml-1 text-neutral-400">{formatBds(Number(p.price_bds))}</s>
                   )}
                   {' · '}
                   {p.product_variations.length > 0

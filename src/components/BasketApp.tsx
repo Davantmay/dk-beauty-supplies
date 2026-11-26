@@ -214,6 +214,12 @@ export default function BasketApp({ deliveryAreas, settings }: Props) {
       </div>
 
       <CheckoutSection deliveryAreas={deliveryAreas} settings={settings} />
+
+      <p className="text-center mt-4">
+        <a href="/shop" className="text-sm font-semibold text-charcoal-900 hover:text-gold-600 underline underline-offset-4">
+          ← Continue Shopping
+        </a>
+      </p>
     </div>
   );
 }
