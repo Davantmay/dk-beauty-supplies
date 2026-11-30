@@ -1,0 +1,61 @@
+---
+export const prerender = false;
+
+import '../styles/global.css';
+import { getSettings } from '../lib/settings';
+import { getWhatsAppNumber } from '../lib/fulfilment';
+import { waMeUrl } from '../lib/whatsapp';
+
+const [settings, wa] = await Promise.all([getSettings(), getWhatsAppNumber()]);
+const contactUrl = waMeUrl(wa, "Hello Parish Land Hair & Beauty — I'd like to know when the shop opens!");
+const name = settings.business_name || 'Parish Land Hair & Beauty';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Opening Soon — {name}</title>
+    <link rel="icon" type="image/png" href="/brand/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: 'Sora', system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-[#0d0d0d] text-white min-h-screen flex items-center justify-center px-4">
+    <main class="max-w-md w-full text-center py-16">
+      <img src="/brand/logo-wide.webp" alt={name} class="h-20 w-auto mx-auto" />
+      <p class="mt-10 inline-block rounded-full border border-[#c9a227]/50 bg-[#1e1e1e] px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#e8c96a]">
+        Opening Soon
+      </p>
+      <h1 class="mt-5 text-3xl font-bold tracking-tight">
+        We're getting the shelves <span class="text-[#d4af37]">stocked</span>
+      </h1>
+      <p class="mt-4 text-neutral-400 leading-relaxed">
+        {name} is preparing our online shop — hair care, grooming and beauty essentials
+        with delivery or collection across Barbados.
+      </p>
+      {settings.announcement && <p class="mt-4 text-neutral-300 text-sm">{settings.announcement}</p>}
+      <a
+        href={contactUrl}
+        target="_blank"
+        rel="noopener"
+        class="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-[#25d366] text-[#0d0d0d] font-bold px-8 py-3.5 hover:bg-[#1eb856] transition-colors"
+      >
+        Message us on WhatsApp
+      </a>
+      <p class="mt-3 text-xs text-neutral-500">
+        Have a question? We reply on WhatsApp — no account needed.
+      </p>
+    </main>
+  </body>
+</html>

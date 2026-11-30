@@ -214,7 +214,7 @@ create policy "public read public settings" on settings
   using (key in (
     'whatsapp_number','announcement','business_name','contact_info',
     'collection_address','collection_instructions','opening_hours',
-    'delivery_enabled','delivery_note'
+    'delivery_enabled','delivery_note','store_mode'
   ));
 
 -- Admin write access

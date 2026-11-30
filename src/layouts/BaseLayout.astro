@@ -30,6 +30,13 @@ const {
     <title>{title}</title>
   </head>
   <body class="bg-neutral-50 text-neutral-900 min-h-screen flex flex-col pb-24 md:pb-0">
+    {
+      Astro.locals.previewMode && (
+        <p class="bg-gold-400 text-charcoal-900 text-xs font-bold text-center py-1.5 px-3">
+          PREVIEW — the store is in Coming Soon mode; only administrators can see it.
+        </p>
+      )
+    }
     <slot />
     <StickyBasketBar client:load />
   </body>

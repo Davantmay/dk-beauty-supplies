@@ -40,6 +40,9 @@ export const PATCH: APIRoute = async (ctx) => {
     if (key === 'delivery_enabled' && v !== 'true' && v !== 'false') {
       return json({ error: 'delivery_enabled must be true or false' }, 400);
     }
+    if (key === 'store_mode' && v !== 'live' && v !== 'coming_soon') {
+      return json({ error: 'store_mode must be live or coming_soon' }, 400);
+    }
     rows.push({ key, value: v });
   }
   if (rows.length === 0) return json({ error: 'nothing to update' }, 400);

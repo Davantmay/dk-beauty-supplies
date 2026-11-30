@@ -76,6 +76,22 @@ export default function StoreSettings() {
       <section className="bg-white rounded-2xl shadow-sm p-4 space-y-4">
         <h2 className="font-semibold">Shopfront</h2>
         <div>
+          <label className={LABEL} htmlFor="ss-mode">Store mode</label>
+          <select
+            id="ss-mode"
+            className={INPUT}
+            value={s.store_mode ?? 'live'}
+            onChange={(e) => set('store_mode', e.target.value)}
+          >
+            <option value="live">Live — public storefront open</option>
+            <option value="coming_soon">Coming Soon — only admins can see the store</option>
+          </select>
+          <p className="mt-1 text-xs text-neutral-500">
+            Coming Soon shows visitors a holding page while you stock the catalogue. Signed-in
+            administrators can still browse and test everything.
+          </p>
+        </div>
+        <div>
           <label className={LABEL} htmlFor="ss-ann">Announcement banner (leave empty to hide)</label>
           <input
             id="ss-ann"

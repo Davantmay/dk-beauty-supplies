@@ -10,6 +10,7 @@ export interface StoreSettings {
   opening_hours: string;
   delivery_enabled: string; // 'true' | 'false'
   delivery_note: string;
+  store_mode: string; // 'live' | 'coming_soon'
 }
 
 export const SETTINGS_KEYS = [
@@ -22,6 +23,7 @@ export const SETTINGS_KEYS = [
   'opening_hours',
   'delivery_enabled',
   'delivery_note',
+  'store_mode',
 ] as const;
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   opening_hours: '',
   delivery_enabled: 'true',
   delivery_note: '',
+  store_mode: 'live',
 };
 
 /** Read all storefront settings. Missing keys fall back to defaults. */
@@ -51,5 +54,11 @@ export async function getSettings(): Promise<StoreSettings> {
       out[row.key] = row.value;
     }
   }
-  return out;
+  return applyEnvOverride(out);
+}
+
+/** PUBLIC_STORE_MODE=coming_soon force-gates the store without a DB change. */
+function applyEnvOverride(s: StoreSettings): StoreSettings {
+  if (import.meta.env.PUBLIC_STORE_MODE === 'coming_soon') s.store_mode = 'coming_soon';
+  return s;
 }
