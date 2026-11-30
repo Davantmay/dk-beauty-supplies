@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import StickyBasketBar from '../components/StickyBasketBar';
+import { BUSINESS_NAME } from '../lib/brand';
 
 interface Props {
   title?: string;
@@ -8,7 +9,7 @@ interface Props {
 }
 
 const {
-  title = 'Parish Land Hair & Beauty',
+  title = BUSINESS_NAME,
   description = 'Hair Care • Grooming • Beauty Essentials. Shop online anytime — delivery or collection by arrangement in Barbados.',
 } = Astro.props;
 ---

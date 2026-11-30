@@ -3,6 +3,7 @@ export const prerender = false;
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { adminConfigured, createSupabaseServer } from '../../lib/admin';
+import { BUSINESS_NAME } from '../../lib/brand';
 
 if (!adminConfigured()) return Astro.redirect('/admin/login');
 
@@ -55,7 +56,7 @@ if (Astro.request.method === 'POST' && supabase && ready) {
 }
 ---
 
-<BaseLayout title="Set New Password — Parish Land Hair & Beauty Admin">
+<BaseLayout title={`Set New Password — ${BUSINESS_NAME} Admin`}>
   <main class="flex-1 flex items-center justify-center px-4 py-16 bg-neutral-50">
     <div class="w-full max-w-sm bg-white rounded-2xl shadow-sm p-6">
       <h1 class="text-xl font-bold text-center">Set New Password</h1>

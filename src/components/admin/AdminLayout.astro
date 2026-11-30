@@ -1,10 +1,13 @@
 ---
+import { getSettings } from '../../lib/settings';
+
 interface Props {
   title: string;
   active: 'dashboard' | 'products' | 'inventory' | 'orders' | 'rewards' | 'delivery' | 'settings';
 }
 
 const { title, active } = Astro.props;
+const bizName = (await getSettings()).business_name;
 
 const nav = [
   { key: 'dashboard', label: 'Dashboard', href: '/admin' },
@@ -22,11 +25,11 @@ const nav = [
     <a href="/admin" class="flex items-center gap-2 min-w-0">
       <span
         class="w-9 h-9 rounded-full bg-gold-400 text-charcoal-900 font-bold flex items-center justify-center shrink-0"
-        aria-hidden="true">PL</span
+        aria-hidden="true">D&amp;K</span
       >
       <span class="leading-tight">
         <span class="block font-semibold">Store Admin</span>
-        <span class="block text-xs text-neutral-400">Parish Land Hair &amp; Beauty</span>
+        <span class="block text-xs text-neutral-400">{bizName}</span>
       </span>
     </a>
 

@@ -3,6 +3,7 @@ import { basket, useBasket, type BasketItem } from '../lib/basket';
 import type { DeliveryArea } from '../lib/fulfilment';
 import type { StoreSettings } from '../lib/settings';
 import { formatBds } from '../lib/types';
+import { BUSINESS_NAME } from '../lib/brand';
 
 interface Props {
   deliveryAreas: DeliveryArea[];
@@ -75,7 +76,7 @@ function uuid4(): string {
 
 export default function CheckoutSection({ deliveryAreas, settings }: Props) {
   const deliveryOn = settings.delivery_enabled !== 'false';
-  const businessName = settings.business_name || 'Parish Land Hair & Beauty';
+  const businessName = settings.business_name || BUSINESS_NAME;
   const items = useBasket();
   const [open, setOpen] = useState(false);
   const [prepared, setPrepared] = useState<PreparedOrder | null>(null);
@@ -331,7 +332,7 @@ export default function CheckoutSection({ deliveryAreas, settings }: Props) {
               <input
                 id="delivery-area"
                 className={inputCls}
-                placeholder="e.g. Parish Land, Christ Church"
+                placeholder="e.g. Checker Hall, St. Lucy"
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
                 list="pl-delivery-areas"

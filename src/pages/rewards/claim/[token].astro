@@ -4,11 +4,12 @@ export const prerender = false;
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteHeader from '../../../components/SiteHeader.astro';
 import RewardsClaim from '../../../components/RewardsClaim';
+import { BUSINESS_NAME } from '../../../lib/brand';
 
 const token = Astro.params.token ?? '';
 ---
 
-<BaseLayout title="Join Beauty Rewards — Parish Land Hair & Beauty">
+<BaseLayout title={`Join Beauty Rewards — ${BUSINESS_NAME}`}>
   <SiteHeader />
   <main class="flex-1 w-full max-w-lg mx-auto px-4 py-8">
     <RewardsClaim client:load token={token} />

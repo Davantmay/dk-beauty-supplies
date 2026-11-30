@@ -3,6 +3,7 @@ export const prerender = false;
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { adminConfigured, createSupabaseServer, getAdminSession } from '../../lib/admin';
+import { BUSINESS_NAME } from '../../lib/brand';
 
 if (!adminConfigured()) {
   // Render the "not configured" state below.
@@ -36,16 +37,16 @@ if (adminConfigured() && Astro.request.method === 'POST') {
 const configured = adminConfigured();
 ---
 
-<BaseLayout title="Admin Login — Parish Land Hair & Beauty">
+<BaseLayout title={`Admin Login — ${BUSINESS_NAME}`}>
   <main class="flex-1 flex items-center justify-center px-4 py-16 bg-neutral-50">
     <div class="w-full max-w-sm">
       <div class="text-center mb-6">
         <span
           class="inline-flex w-12 h-12 rounded-full bg-charcoal-900 text-gold-400 font-bold items-center justify-center text-lg"
-          >PL</span
+          >D&amp;K</span
         >
         <h1 class="text-xl font-bold mt-3">Store Admin</h1>
-        <p class="text-sm text-neutral-500">Parish Land Hair &amp; Beauty</p>
+        <p class="text-sm text-neutral-500">{BUSINESS_NAME}</p>
       </div>
 
       {

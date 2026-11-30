@@ -1,4 +1,4 @@
-# Admin Setup — Parish Land Hair & Beauty
+# Admin Setup — D&K Beauty Supplies
 
 Authentication uses **Supabase Auth** (email + password). Access is granted
 through the `admin_users` allowlist — being able to sign in is NOT enough;

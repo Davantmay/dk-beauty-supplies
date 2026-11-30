@@ -1,4 +1,4 @@
--- Parish Land Hair & Beauty — Supabase schema
+-- D&K Beauty Supplies — Supabase schema
 -- Run in the Supabase SQL editor. All storefront reads use the anon key
 -- with Row Level Security; admin writes require a Supabase Auth user
 -- listed in admin_users. Order writes go through the Netlify function

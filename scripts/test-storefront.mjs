@@ -45,7 +45,15 @@ const oldFmt = await p.evaluate(() => document.body.innerText.includes('BDS$'));
 check('currency uses BDS $ format', fmt && !oldFmt);
 
 // --- 4. stepper + badge sync + persistence --------------------------------
-await p.evaluate(() => { [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Add to Basket')?.click(); });
+// AddToBasketButton hydrates on visibility — scroll the first enabled one
+// into view and give the island a moment to bind before clicking.
+await p.evaluate(() => {
+  [...document.querySelectorAll('button')]
+    .find((x) => x.textContent.trim() === 'Add to Basket' && !x.disabled)
+    ?.scrollIntoView({ block: 'center' });
+});
+await sleep(900);
+await p.evaluate(() => { [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Add to Basket' && !x.disabled)?.click(); });
 await sleep(700);
 let st = await p.evaluate(() => ({
   badge: document.querySelector('a[aria-label*="Shopping basket"] span')?.textContent,

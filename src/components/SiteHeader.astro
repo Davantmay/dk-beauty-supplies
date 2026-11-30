@@ -3,11 +3,16 @@ import BasketBadge from './BasketBadge';
 import MobileNav from './MobileNav';
 import { getCategories } from '../lib/catalog';
 import { getWhatsAppNumber } from '../lib/fulfilment';
+import { getSettings } from '../lib/settings';
 import { waMeUrl } from '../lib/whatsapp';
 
-const categories = await getCategories();
-const wa = await getWhatsAppNumber();
-const contactUrl = waMeUrl(wa, 'Hello Parish Land Hair & Beauty!');
+const [categories, wa, settings] = await Promise.all([
+  getCategories(),
+  getWhatsAppNumber(),
+  getSettings(),
+]);
+const bizName = settings.business_name;
+const contactUrl = waMeUrl(wa, `Hello ${bizName}!`);
 const path = Astro.url.pathname;
 const navItem = (href: string, active: boolean) =>
   `px-3 py-2 text-sm font-semibold transition-colors ${
@@ -17,10 +22,10 @@ const navItem = (href: string, active: boolean) =>
 
 <header class="bg-charcoal-900 text-white sticky top-0 z-40 border-b-2 border-gold-500/40">
   <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center">
-    <a href="/" class="flex items-center min-w-0" aria-label="Parish Land Hair & Beauty — home">
+    <a href="/" class="flex items-center min-w-0" aria-label={`${bizName} — home`}>
       <img
         src="/brand/logo-wide.webp"
-        alt="Parish Land Hair & Beauty"
+        alt={bizName}
         width="900"
         height="300"
         class="h-9 sm:h-11 w-auto shrink-0"

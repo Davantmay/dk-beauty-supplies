@@ -1,4 +1,5 @@
 import { getSupabase } from './supabase';
+import { BUSINESS_NAME } from './brand';
 
 export interface StoreSettings {
   business_name: string;
@@ -27,7 +28,7 @@ export const SETTINGS_KEYS = [
 ] as const;
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  business_name: 'Parish Land Hair & Beauty',
+  business_name: BUSINESS_NAME,
   whatsapp_number: '',
   announcement: '',
   contact_info: '',

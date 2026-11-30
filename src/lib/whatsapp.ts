@@ -1,4 +1,7 @@
 import { formatBds } from './types';
+import { BUSINESS_NAME } from './brand';
+
+export { BUSINESS_NAME };
 
 export interface OrderLine {
   productId: string;
@@ -25,8 +28,6 @@ export interface OrderDetails {
   deliveryFeeBds?: number | null;
   totalBds: number | null;
 }
-
-export const BUSINESS_NAME = 'Parish Land Hair & Beauty';
 
 /** Deterministic WhatsApp order message — same inputs, same text. */
 export function buildOrderMessage(o: OrderDetails): string {

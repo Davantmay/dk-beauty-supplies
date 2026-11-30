@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
 import VariationPicker from '../../components/VariationPicker';
 import { catalogStatus, getCategories, getProduct } from '../../lib/catalog';
+import { BUSINESS_NAME } from '../../lib/brand';
 
 const { id } = Astro.params;
 const product = id ? await getProduct(id) : null;
@@ -19,7 +20,7 @@ const category = product ? categories.find((c) => c.id === product.categoryId) :
 ---
 
 <BaseLayout
-  title={product ? `${product.name} — Parish Land Hair & Beauty` : 'Parish Land Hair & Beauty'}
+  title={product ? `${product.name} — ${BUSINESS_NAME}` : BUSINESS_NAME}
   description={product?.description ?? undefined}
 >
   <SiteHeader />
@@ -104,7 +105,7 @@ const category = product ? categories.find((c) => c.id === product.categoryId) :
 
   <footer class="bg-charcoal-900 text-neutral-300 mt-10">
     <div class="max-w-6xl mx-auto px-4 py-8 text-center text-sm">
-      <p class="text-white font-semibold">Parish Land Hair &amp; Beauty</p>
+      <p class="text-white font-semibold">{BUSINESS_NAME}</p>
       <p class="mt-1">Barbados • Orders via WhatsApp • Prices in BDS $</p>
     </div>
   </footer>

@@ -6,6 +6,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { catalogStatus, getCategories, getProducts, usingSampleData } from '../lib/catalog';
 import { getSettings } from '../lib/settings';
+import { BUSINESS_NAME } from '../lib/brand';
 import type { ProductSort } from '../lib/types';
 
 const url = new URL(Astro.request.url);
@@ -40,7 +41,7 @@ const sortOptions: { value: ProductSort; label: string }[] = [
 ];
 ---
 
-<BaseLayout title="Shop — Parish Land Hair & Beauty">
+<BaseLayout title={`Shop — ${BUSINESS_NAME}`}>
   <SiteHeader />
 
   <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
@@ -172,7 +173,7 @@ const sortOptions: { value: ProductSort; label: string }[] = [
 
   <footer class="bg-charcoal-900 text-neutral-300 mt-10">
     <div class="max-w-6xl mx-auto px-4 py-8 text-center text-sm">
-      <p class="text-white font-semibold">Parish Land Hair &amp; Beauty</p>
+      <p class="text-white font-semibold">{BUSINESS_NAME}</p>
       <p class="mt-1">Barbados • Orders via WhatsApp • Prices in BDS $</p>
     </div>
   </footer>

@@ -5,10 +5,11 @@ import '../styles/global.css';
 import { getSettings } from '../lib/settings';
 import { getWhatsAppNumber } from '../lib/fulfilment';
 import { waMeUrl } from '../lib/whatsapp';
+import { BUSINESS_NAME } from '../lib/brand';
 
 const [settings, wa] = await Promise.all([getSettings(), getWhatsAppNumber()]);
-const contactUrl = waMeUrl(wa, "Hello Parish Land Hair & Beauty — I'd like to know when the shop opens!");
-const name = settings.business_name || 'Parish Land Hair & Beauty';
+const name = settings.business_name || BUSINESS_NAME;
+const contactUrl = waMeUrl(wa, `Hello ${name} — I'd like to know when the shop opens!`);
 ---
 
 <!doctype html>

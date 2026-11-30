@@ -21,7 +21,7 @@ if (!URL_ || !SVC) {
 }
 
 const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-const DEST = join(homedir(), 'Desktop', 'Parish Land Backup', `backup-${stamp}`);
+const DEST = join(homedir(), 'Desktop', 'D&K Beauty Backup', `backup-${stamp}`);
 mkdirSync(join(DEST, 'data'), { recursive: true });
 mkdirSync(join(DEST, 'storage', 'product-images'), { recursive: true });
 console.log('Destination:', DEST);
