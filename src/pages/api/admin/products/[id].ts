@@ -18,6 +18,7 @@ const FIELDS = [
   'hidden',
   'archived',
   'low_stock_threshold',
+  'is_sample',
 ] as const;
 
 export const PATCH: APIRoute = async (ctx) => {

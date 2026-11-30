@@ -29,6 +29,7 @@ interface DbProduct {
   featured: boolean;
   hidden: boolean;
   archived: boolean;
+  is_sample: boolean;
   low_stock_threshold: number | null;
   product_images: DbImage[];
   product_variations: DbVariation[];
@@ -52,6 +53,7 @@ const EMPTY_FORM = {
   featured: false,
   hidden: false,
   archived: false,
+  is_sample: false,
   low_stock_threshold: '',
 };
 
@@ -174,6 +176,7 @@ export default function ProductManager() {
                   {p.featured && <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-gold-400/15 text-neutral-900">Featured</span>}
                   {p.hidden && <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-neutral-100 text-neutral-500">Inactive</span>}
                   {p.archived && <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-neutral-100 text-neutral-400">Archived</span>}
+                  {p.is_sample && <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700">Sample</span>}
                 </div>
               </div>
               <button className="rounded-full border border-charcoal-900/20 bg-white text-charcoal-900 font-semibold px-4 py-2 text-sm hover:bg-neutral-100 shrink-0" onClick={() => setEditing(p.id)}>
@@ -215,6 +218,7 @@ function ProductForm({
           featured: product.featured,
           hidden: product.hidden,
           archived: product.archived,
+          is_sample: product.is_sample,
           low_stock_threshold:
             product.low_stock_threshold == null ? '' : String(product.low_stock_threshold),
         }
@@ -222,8 +226,19 @@ function ProductForm({
   );
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [orderUsage, setOrderUsage] = useState<number | null>(null);
 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+
+  async function onTypeChange(sample: boolean) {
+    set('is_sample', sample);
+    setOrderUsage(null);
+    if (!sample && product?.is_sample) {
+      const res = await fetch(`/api/admin/products/${product.id}/orders`);
+      const d = await res.json().catch(() => null);
+      if (typeof d?.orders === 'number') setOrderUsage(d.orders);
+    }
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -235,6 +250,7 @@ function ProductForm({
       sale_price_bds: form.sale_price_bds === '' ? null : Number(form.sale_price_bds),
       cost_bds: form.cost_bds === '' ? null : Number(form.cost_bds),
       stock_qty: Number(form.stock_qty),
+      is_sample: form.is_sample,
       low_stock_threshold: form.low_stock_threshold === '' ? null : Number(form.low_stock_threshold),
     };
     const res = product
@@ -316,6 +332,31 @@ function ProductForm({
             <label className={LABEL} htmlFor="pf-stock">Stock quantity</label>
             <input id="pf-stock" className={INPUT} type="number" min="0" value={form.stock_qty} onChange={(e) => set('stock_qty', e.target.value)} />
             <p className="mt-1 text-xs text-neutral-500">Products with variations use per-variation stock — manage it in Inventory.</p>
+          </div>
+        )}
+        {product && (
+          <div>
+            <label className={LABEL} htmlFor="pf-type">Product type</label>
+            <select
+              id="pf-type"
+              className={INPUT}
+              value={form.is_sample ? 'sample' : 'real'}
+              onChange={(e) => onTypeChange(e.target.value === 'sample')}
+            >
+              <option value="real">Real product — shown to customers</option>
+              <option value="sample">Sample product — placeholder data</option>
+            </select>
+            {form.is_sample && (
+              <p className="mt-1 text-xs text-neutral-500">
+                Sample products show a SAMPLE badge and placeholder notice on the storefront.
+              </p>
+            )}
+            {!form.is_sample && orderUsage !== null && orderUsage > 0 && (
+              <p className="mt-1 text-xs text-amber-700">
+                This sample product appears in {orderUsage} order(s). Order history is preserved —
+                saved snapshots keep the name and price at the time each order was placed.
+              </p>
+            )}
           </div>
         )}
         <div className="flex flex-wrap gap-4 text-sm">
